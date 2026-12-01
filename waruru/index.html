@@ -513,6 +513,7 @@
   .dot.pr-emph[style*="--k:0"] { animation: prcore 2s ease-in-out infinite; outline: 3px solid color-mix(in srgb, var(--c) 70%, transparent); }
   @keyframes prsend { 0%, 100% { scale: 1; filter: none; } 30% { scale: .72; filter: brightness(1.25); } }
   @keyframes prcore { 0%, 100% { scale: 1; outline-offset: 0; filter: none; } 55% { scale: 1.26; outline-offset: 12px; outline-color: transparent; filter: brightness(1.35); } }
+  .pr-bal line { stroke: var(--ink); }
   .pr-flow { fill: none; stroke-width: .15; stroke-linecap: round; stroke-dasharray: .12 .3; animation: prflow 1s linear infinite; }
   /* 강조: 바깥에서 가운데 점으로 오므라드는 색 고리 (시선이 한곳으로 모인다) */
   .pr-gather { fill: none; stroke-width: .1; transform-box: fill-box; transform-origin: center; animation: prgather 2s ease-in infinite; }
@@ -528,7 +529,11 @@
   @keyframes prwave { 0%, 60%, 100% { scale: 1; filter: none; } 30% { scale: calc(1 + .2 * var(--g, 1)); filter: brightness(1.25) saturate(1.2); } }
   /* 면의 깜빡임은 CSS가 아니라 SVG 안의 <animate>로 한다 (CSS로 투명도를 움직이면 브라우저가 면을 낮은 해상도로 따로 그려 뿌옇게 번지고 모서리가 빈다) */
   @keyframes prface { 0%, 100% { opacity: 1; } 50% { opacity: .5; } }
-  @media (prefers-reduced-motion: reduce) { .dot.pr, .prf, .pr-flow, .pr-gather { animation: none; } .pr-gather { opacity: 0; } }
+  /* 기준: 완성한 원리는 한 번에 하나씩, 차례로 움직인다 (같은 원리의 점·면·선만 함께 움직여서 어느 점들이 한 원리인지 보인다). 차례가 아닌 원리는 가만히 있는다 */
+  .dot.pr:not(.act) { animation: none !important; }
+  .dot.pr.act { animation-iteration-count: 1 !important; }
+  .prx:not(.act) { display: none; }
+  @media (prefers-reduced-motion: reduce) { .dot.pr, .prf, .pr-flow, .pr-gather { animation: none !important; } .pr-gather { opacity: 0; } }
   .got .zs { margin-left: 4px; font-size: 12px; font-weight: 800; color: var(--sub); white-space: nowrap; }
   .got .zs.on { color: #e09a00; font-size: 15px; }
   .zodiac b i { font-style: normal; }
@@ -1150,7 +1155,8 @@
 <!-- 작품으로 남기기: 끝난 판을 한 장의 추상화로 그려 보여 주고 사진으로 저장한다 -->
 <div class="overlay" id="art" hidden style="z-index:60">
   <div class="sheet" style="max-width:560px">
-    <div><h2>우리가 만든 작품</h2><p>이번 판의 점·선·면이 한 장의 그림이 되었습니다. 제목을 붙이고 사진으로 저장해 보세요.</p></div>
+    <div><h2>우리가 만든 작품</h2><p>이번 판의 점·선·면이 한 장의 그림이 되었습니다. 느낌을 고르고, 제목을 붙여 사진으로 저장해 보세요.</p></div>
+    <div class="seg" id="artStyle" data-key="artStyle"><button data-v="kand" class="on">칸딘스키 느낌<small>점·선·면이 그대로</small></button><button data-v="mond">몬드리안 느낌<small>색 네모가 만드는 리듬</small></button></div>
     <canvas id="artCanvas" style="display:block;margin:0 auto;max-width:100%;max-height:54vh;width:auto;height:auto;border-radius:4px;box-shadow:0 6px 24px rgba(0,0,0,.28)"></canvas>
     <input class="inp" id="artTitle" maxlength="24" placeholder="작품 제목 (예: 기우뚱한 오후)" aria-label="작품 제목">
     <div class="acts">
@@ -2305,7 +2311,7 @@ function fall(x, y, P, t, sv) {
 // ── 작품으로 남기기: 끝난 판의 점·선·면을 칸딘스키풍 추상화 한 장으로 그린다 (캔버스에 그려 사진으로 저장)
 // 점 = 겹겹의 동그라미와 빛무리, 선 = 끝을 지나 뻗는 먹선(사람마다 직선·물결·지그재그·점선), 면 = 점 색이 번져 섞인 색면 + 빗금
 // 빈 곳에는 호·평행선·작은 세모·바둑무늬 같은 장식을 판 상태에서 정해지는 무작위로 놓는다(같은 판은 언제 그려도 같은 그림).
-function paintArt(cv, title) {
+function paintArtKand(cv, title) {
   const W = 1400, PAD = 50, LAB = 190, N = S.N, M = 180, u = (W - 2 * M) / (N - 1), P = v => M + v * u, INK = '#1b1815';
   cv.width = W + PAD * 2; cv.height = W + PAD * 2 + LAB;
   const g = cv.getContext('2d'), dots = [];
@@ -2379,13 +2385,165 @@ function paintArt(cv, title) {
   });
   g.restore();
   g.lineWidth = 3; g.strokeStyle = INK; g.strokeRect(PAD, PAD, W, W);
-  // 작품 이름표: 제목 / 만든 사람들 · 게임 이름 · 날짜
+  artLabel(g, title, W, PAD);
+}
+// ── QR 코드 만들기 (바이트 모드 · 오류 복원 수준 M · 버전 1~5). 학교망에서는 외부 라이브러리를 못 받는 일이 많아 게임 안에 직접 넣었다.
+// 작품 사진에 게임 주소를 붙이는 데만 쓴다. 돌려주는 값: 0·1로 된 정사각 행렬(1 = 검은 칸), 너무 긴 글이면 null
+const QR_GF = (() => { const EXP = [], LOG = []; for (let i = 0, x = 1; i < 255; i++) { EXP[i] = x; LOG[x] = i; x <<= 1; if (x & 256) x ^= 0x11d; } return { EXP, mul: (a, b) => a && b ? EXP[(LOG[a] + LOG[b]) % 255] : 0 }; })();
+function qrEc(data, nEc) {                        // 리드-솔로몬 오류 정정 코드워드
+  let gen = [1];
+  for (let i = 0; i < nEc; i++) { const nx = Array(gen.length + 1).fill(0); gen.forEach((c, j) => { nx[j] ^= c; nx[j + 1] ^= QR_GF.mul(c, QR_GF.EXP[i]); }); gen = nx; }
+  const r = Array(nEc).fill(0);
+  data.forEach(d => { const f = d ^ r.shift(); r.push(0); for (let j = 0; j < nEc; j++) r[j] ^= QR_GF.mul(gen[j + 1], f); });
+  return r;
+}
+function qrMatrix(text) {
+  const bytes = [...new TextEncoder().encode(text)];
+  const V = [null, [16, 10, 1], [28, 16, 1], [44, 26, 1], [64, 18, 2], [86, 24, 2]];    // 버전별: 데이터 코드워드 수, 블록당 오류 정정 코드워드 수, 블록 수
+  const ver = V.findIndex((v, i) => i && bytes.length <= v[0] - 2); if (ver < 0) return null;
+  const [nData, nEc, nBlk] = V[ver], n = 17 + 4 * ver, b8 = v => v.toString(2).padStart(8, '0');
+  // 비트열: 모드(0100) + 길이 + 데이터 + 종료 → 바이트 맞춤 → 채움 바이트(236, 17 번갈아)
+  let bits = '0100' + b8(bytes.length) + bytes.map(b8).join('');
+  bits += '0'.repeat(Math.min(4, nData * 8 - bits.length)); bits += '0'.repeat((8 - bits.length % 8) % 8);
+  const data = bits.match(/.{8}/g).map(b => parseInt(b, 2)); for (let i = 0; data.length < nData; i++) data.push(i % 2 ? 17 : 236);
+  const size = nData / nBlk, blks = Array.from({ length: nBlk }, (_, b) => data.slice(b * size, (b + 1) * size)), ecs = blks.map(b => qrEc(b, nEc)), cw = [];
+  for (let i = 0; i < size; i++) blks.forEach(b => cw.push(b[i]));
+  for (let i = 0; i < nEc; i++) ecs.forEach(e => cw.push(e[i]));
+  const stream = cw.map(b8).join('');
+  // 기능 무늬: 위치 찾기 무늬 3개, 타이밍 무늬, 정렬 무늬(버전 2부터), 형식 정보 자리
+  const m = Array.from({ length: n }, () => Array(n).fill(0)), fn = Array.from({ length: n }, () => Array(n).fill(false));
+  const set = (x, y, v) => { if (x >= 0 && y >= 0 && x < n && y < n) { m[y][x] = v ? 1 : 0; fn[y][x] = true; } };
+  for (const [cx, cy] of [[3, 3], [n - 4, 3], [3, n - 4]]) for (let dy = -4; dy <= 4; dy++) for (let dx = -4; dx <= 4; dx++) { const d = Math.max(Math.abs(dx), Math.abs(dy)); set(cx + dx, cy + dy, d !== 2 && d !== 4); }
+  for (let i = 8; i < n - 8; i++) { set(i, 6, i % 2 === 0); set(6, i, i % 2 === 0); }
+  if (ver >= 2) for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) set(n - 7 + dx, n - 7 + dy, Math.max(Math.abs(dx), Math.abs(dy)) !== 1);
+  const fmt = mask => {                            // 형식 정보 15비트(수준 M = 00, 마스크 번호) + BCH
+    let rem = mask << 10; for (let i = 14; i >= 10; i--) if ((rem >> i) & 1) rem ^= 0x537 << (i - 10);
+    const v = ((mask << 10) | rem) ^ 0x5412, bit = i => (v >> i) & 1;
+    for (let i = 0; i <= 5; i++) set(8, i, bit(i));
+    set(8, 7, bit(6)); set(8, 8, bit(7)); set(7, 8, bit(8));
+    for (let i = 9; i < 15; i++) set(14 - i, 8, bit(i));
+    for (let i = 0; i < 8; i++) set(n - 1 - i, 8, bit(i));
+    for (let i = 8; i < 15; i++) set(8, n - 15 + i, bit(i));
+    set(8, n - 8, 1);
+  };
+  fmt(0);
+  // 데이터: 오른쪽 아래에서 두 칸 폭으로 위아래를 오가며 채운다 (세로 타이밍 줄은 건너뛴다)
+  let k = 0, up = true;
+  for (let x = n - 1; x > 0; x -= 2) {
+    if (x === 6) x = 5;
+    for (let t = 0; t < n; t++) { const y = up ? n - 1 - t : t; for (const xx of [x, x - 1]) if (!fn[y][xx]) m[y][xx] = stream[k++] === '1' ? 1 : 0; }
+    up = !up;
+  }
+  // 마스크 8가지 중 벌점(같은 색이 5칸 넘게 이어짐 + 2×2 같은 색)이 가장 적은 것을 고른다
+  const MASK = [(i, j) => (i + j) % 2 === 0, i => i % 2 === 0, (i, j) => j % 3 === 0, (i, j) => (i + j) % 3 === 0, (i, j) => ((i >> 1) + Math.floor(j / 3)) % 2 === 0,
+    (i, j) => (i * j) % 2 + (i * j) % 3 === 0, (i, j) => ((i * j) % 2 + (i * j) % 3) % 2 === 0, (i, j) => ((i + j) % 2 + (i * j) % 3) % 2 === 0];
+  const flip = mk => { for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (!fn[y][x] && MASK[mk](y, x)) m[y][x] ^= 1; };
+  const penalty = () => {
+    let p = 0;
+    for (let a = 0; a < n; a++) for (const row of [true, false]) { let run = 1; for (let b = 1; b < n; b++) { const c = row ? m[a][b] : m[b][a], d = row ? m[a][b - 1] : m[b - 1][a]; if (c === d) { run++; if (run === 5) p += 3; else if (run > 5) p++; } else run = 1; } }
+    for (let y = 0; y < n - 1; y++) for (let x = 0; x < n - 1; x++) if (m[y][x] === m[y][x + 1] && m[y][x] === m[y + 1][x] && m[y][x] === m[y + 1][x + 1]) p += 3;
+    return p;
+  };
+  let best = 0, bp = Infinity;
+  for (let mk = 0; mk < 8; mk++) { flip(mk); fmt(mk); const p = penalty(); if (p < bp) { bp = p; best = mk; } flip(mk); }
+  flip(best); fmt(best);
+  return m;
+}
+// 게임 주소: 공개 사이트에서 열었으면 그 주소, 내 컴퓨터에서 열었으면 공개 주소
+const GAME_URL = typeof location !== 'undefined' && /^https?:$/.test(location.protocol) && !/^(localhost|127\.|\[::1\])/.test(location.host) ? location.origin + location.pathname : 'https://kyungdaelab.github.io/museum/waruru/';
+// 작품 이름표: 제목 / 만든 사람들 · 게임 이름 · 날짜, 오른쪽에 게임 주소 QR (모든 스타일이 함께 쓴다)
+function artLabel(g, title, W, PAD) {
   const d = new Date(), F = '"Pretendard","Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif';
-  g.fillStyle = INK; g.textBaseline = 'alphabetic'; let fs = 54; g.font = `800 ${fs}px ${F}`;
-  const tt = title || '무제'; while (g.measureText(tt).width > W && fs > 24) g.font = `800 ${fs -= 2}px ${F}`;
+  const qr = qrMatrix(GAME_URL), cell = 5, qn = qr ? qr.length : 0, qs = (qn + 4) * cell, qx = PAD + W - qs, qy = PAD + W + 22, tw = W - (qr ? qs + 30 : 0);
+  g.fillStyle = '#1b1815'; g.textBaseline = 'alphabetic'; let fs = 54; g.font = `800 ${fs}px ${F}`;
+  const tt = title || '무제'; while (g.measureText(tt).width > tw && fs > 24) g.font = `800 ${fs -= 2}px ${F}`;
   g.fillText(tt, PAD, PAD + W + 82);
   g.fillStyle = '#6b6458'; g.font = `500 28px ${F}`;
-  g.fillText(`${S.players.filter(p => !p.ai).map(p => p.name).join(' · ')}  |  ${GAME_NAME}  |  ${d.getFullYear()}. ${d.getMonth() + 1}. ${d.getDate()}.`, PAD, PAD + W + 132);
+  g.fillText(`${S.players.filter(p => !p.ai).map(p => p.name).join(' · ')}  |  ${GAME_NAME}  |  ${d.getFullYear()}. ${d.getMonth() + 1}. ${d.getDate()}.`, PAD, PAD + W + 132, tw);
+  if (!qr) return;
+  g.font = `600 24px ${F}`; g.fillText('QR을 찍으면 이 게임을 할 수 있어요 →', PAD, PAD + W + 180, tw);
+  g.fillStyle = '#fff'; g.fillRect(qx, qy, qs, qs);
+  g.fillStyle = '#000'; qr.forEach((row, y) => row.forEach((v, x) => { if (v) g.fillRect(qx + (x + 2) * cell, qy + (y + 2) * cell, cell, cell); }));
+}
+// 스타일을 골라 그린다 (opt.artStyle: 'kand' 칸딘스키 느낌 · 'mond' 몬드리안 느낌)
+function paintArt(cv, title) { return (opt.artStyle === 'mond' ? paintArtMond : paintArtKand)(cv, title); }
+
+// ── 몬드리안 느낌(말년의 '부기우기' 방식): 검은 선 대신 작은 색 네모가 줄지어 선 띠, 크고 작은 색 네모와 네모 속의 네모.
+// 특정 작품을 베끼지 않고 '수직·수평 · 삼원색과 흰색·회색 · 작은 네모의 리듬'이라는 어휘만 빌렸다. 화면은 판과 같은 정사각형이고(사용자 결정: 마름모는 따라 하지 않는다), 점을 놓은 자리가 그림에서도 같은 자리다.
+// 판에서 옮기는 것: 선 → 그 자리를 지나는 색 네모 띠(수직 또는 수평) / 점 → 네모 속의 네모(클수록 크게) / 점이 모인 칸과 면에 덮인 칸 → 색 네모 / 대·중 점 → 칸을 나누는 자리
+// 색은 가까운 삼원색으로 단순하게: 빨강 → 빨강, 주황·노랑 → 노랑, 초록·파랑 → 파랑, 보라 → 검정. 같은 판은 언제 그려도 같은 그림이 나온다.
+function paintArtMond(cv, title) {
+  const W = 1400, PAD = 50, LAB = 190, N = S.N, u = W / N, X = t => t * u, LO = 0, HI = N;      // 판이 화면 전체에 그대로 놓인다 → 점을 놓은 자리가 그림에서도 같은 자리
+  const RED = '#dd2a1b', YEL = '#f5c400', BLU = '#1e4fa5', INK = '#151412', WHITE = '#f4f1e8', GRAY = '#dcdad2', BGRAY = '#c4ced8';
+  const COL = [RED, YEL, YEL, BLU, BLU, INK];
+  cv.width = W + PAD * 2; cv.height = W + PAD * 2 + LAB;
+  const g = cv.getContext('2d'), dots = [];
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (S.cells[y][x]) dots.push({ x, y, c: S.cells[y][x] });
+  const rnd = seededRand(613 + dots.reduce((s, d) => s + d.x * 31 + d.y * 17 + d.c.h * 7 + d.c.w, 0) + S.lines.length * 131), R = (a, b) => a + rnd() * (b - a);
+  const pickOf = arr => arr[Math.floor(rnd() * arr.length)];
+  const echo = dots.length ? dots.map(d => COL[d.c.h]) : [RED, YEL, BLU];             // 판 바깥을 채울 때 되풀이할 색
+  const rect = (x0, y0, x1, y1, col) => { g.fillStyle = col; g.fillRect(X(x0), X(y0), (x1 - x0) * u + 1, (y1 - y0) * u + 1); };
+  const sq = (cx, cy, s, col) => { g.fillStyle = col; g.fillRect(X(cx) - s * u / 2, X(cy) - s * u / 2, s * u, s * u); };
+  // 1) 칸을 나누는 자리. 판 안: 선(띠가 된다) → 대 점 → 중 점 순으로, 서로 0.9칸 넘게 떨어진 것만 축마다 9개까지. 판 밖: 1.3~2.6칸 간격으로 마름모 끝까지
+  const cand = { x: [], y: [] }, band = { x: new Set(), y: new Set() };
+  S.lines.forEach(l => { const dx = Math.abs(l.a[0] - l.b[0]), dy = Math.abs(l.a[1] - l.b[1]), ax = dy >= dx ? 'x' : 'y', v = (ax === 'x' ? l.a[0] + l.b[0] : l.a[1] + l.b[1]) / 2 + .5; cand[ax].push(v); band[ax].add(v); });
+  [3, 2].forEach(w => dots.filter(d => d.c.w === w).forEach(d => { cand.x.push(d.x, d.x + 1); cand.y.push(d.y, d.y + 1); }));
+  const cuts = ax => {
+    const out = []; for (const v of cand[ax]) if (v > .4 && v < N - .4 && out.length < 9 && out.every(o => Math.abs(o - v) >= .9)) out.push(v);
+    const all = out;
+
+    if (!band[ax].size && all.length) band[ax].add(all[0]);                 // 선이 하나도 없는 판: 칸막이 하나를 띠로 삼아 리듬을 남긴다
+    return [LO, ...all.sort((a, b) => a - b), HI];
+  };
+  const xs = cuts('x'), ys = cuts('y'), nx = xs.length - 1, ny = ys.length - 1;
+  // 2) 칸마다 무게: 그 칸에 놓인 점의 무게를 색별로 더하고, 면에 덮인 칸은 면의 대표 색에 더 준다
+  const cell = Array.from({ length: ny }, () => Array.from({ length: nx }, () => ({ wt: {}, sum: 0 })));
+  const find = (arr, v) => Math.max(0, arr.findIndex((a, i) => i < arr.length - 1 && v >= a && v < arr[i + 1]));
+  const add = (i, j, col, k) => { const c = cell[j][i]; c.wt[col] = (c.wt[col] || 0) + k; c.sum += k; };
+  dots.forEach(d => add(find(xs, d.x + .5), find(ys, d.y + .5), COL[d.c.h], d.c.w));
+  S.faces.forEach(f => {
+    const hs = f.pts.map(([x, y]) => S.cells[y][x]).filter(Boolean).map(c => c.h); if (!hs.length) return;
+    const top = hs.slice().sort((a, b) => hs.filter(h => h === b).length - hs.filter(h => h === a).length)[0], poly = f.pts.map(([x, y]) => [x + .5, y + .5]);
+    for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) if (inPoly(poly, (xs[i] + xs[i + 1]) / 2, (ys[j] + ys[j + 1]) / 2)) add(i, j, COL[top], 3);
+  });
+  // 그리기 시작: 종이 → 마름모로 오려 낸 화면
+  g.fillStyle = '#fbf8f1'; g.fillRect(0, 0, cv.width, cv.height);
+  g.save(); g.translate(PAD, PAD); g.beginPath(); g.rect(0, 0, W, W); g.clip();
+  g.fillStyle = WHITE; g.fillRect(0, 0, W, W);
+  // 3) 칸 칠하기. 점이 2 이상 모인 칸 = 그 색 / 빈 칸 = 판 안은 흰색·회색, 판 밖은 가끔 판의 색을 되풀이 / 큰 칸은 둘로 나눠 리듬을 준다 / 무거운 칸에는 네모 속의 네모
+  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
+    const c = cell[j][i], x0 = xs[i], x1 = xs[i + 1], y0 = ys[j], y1 = ys[j + 1], inside = x0 >= 0 && x1 <= N && y0 >= 0 && y1 <= N;
+    const tone = () => { const r = rnd(); return r < .5 ? WHITE : r < .75 ? GRAY : BGRAY; };
+    const ord = Object.entries(c.wt).sort((a, b) => b[1] - a[1]).map(e => e[0]);
+    let fill = c.sum >= 2 ? ord[0] : !inside && rnd() < .3 ? pickOf(echo) : tone();
+    rect(x0, y0, x1, y1, fill);
+    if (c.sum < 2 && Math.max(x1 - x0, y1 - y0) > 2.1) {                       // 큰 빈 칸을 둘로
+      const t = R(.3, .7), f2 = !inside && rnd() < .35 ? pickOf(echo) : tone();
+      if (x1 - x0 >= y1 - y0) rect(x0 + (x1 - x0) * t, y0, x1, y1, f2); else rect(x0, y0 + (y1 - y0) * t, x1, y1, f2);
+    }
+    if (c.sum >= 4 || (!inside && fill !== WHITE && fill !== GRAY && fill !== BGRAY && rnd() < .45)) {   // 네모 속의 네모
+      const in2 = ord[1] || (fill === YEL ? pickOf([WHITE, RED]) : fill === INK ? YEL : pickOf([WHITE, YEL])), mx = (x1 - x0) * R(.26, .34), my = (y1 - y0) * R(.26, .34);
+      rect(x0 + mx, y0 + my, x1 - mx, y1 - my, in2);
+    }
+  }
+  // 4) 띠: 선이 지나던 자리에 작은 색 네모가 줄지어 선다. 가까운 점이 있으면 그 점의 색이 띠에 섞인다
+  const s = .26, seq = [YEL, YEL, RED, BLU, INK, WHITE, YEL, GRAY, RED, BLU, WHITE];
+  const near = (bx, by) => { const d = dots.find(d => Math.abs(d.x + .5 - bx) < .7 && Math.abs(d.y + .5 - by) < .7); return d ? COL[d.c.h] : null; };
+  for (const v of band.x) for (let t = LO; t < HI; t += s) sq(v, t + s / 2, s, near(v, t + s / 2) || pickOf(seq));
+  for (const v of band.y) for (let t = LO; t < HI; t += s) sq(t + s / 2, v, s, near(t + s / 2, v) || pickOf(seq));
+  // 5) 점: 네모 속의 네모. 클수록 크다. 바탕과 같은 색이면 흰 테를 둘러 묻히지 않게 한다. 별 점은 노랑 속의 검정
+  dots.slice().sort((a, b) => b.c.w - a.c.w).forEach(d => {
+    const cx = d.x + .5, cy = d.y + .5, sz = [0, .34, .52, .74][d.c.w], col = d.c.s ? YEL : COL[d.c.h];
+    const base = Object.entries(cell[find(ys, cy)][find(xs, cx)].wt).sort((a, b) => b[1] - a[1])[0];
+    if (cell[find(ys, cy)][find(xs, cx)].sum >= 2 && base && base[0] === col) sq(cx, cy, sz + .12, WHITE);
+    sq(cx, cy, sz, col);
+    sq(cx, cy, sz * .42, d.c.s ? INK : col === YEL ? pickOf([RED, BLU, WHITE]) : col === INK ? YEL : pickOf([WHITE, YEL]));
+  });
+  // 붓 자국: 아주 옅은 결
+  for (let i = 0; i < 5000; i++) { g.fillStyle = rnd() < .5 ? 'rgba(0,0,0,.03)' : 'rgba(255,255,255,.06)'; g.fillRect(rnd() * W, rnd() * W, 6 + rnd() * 26, 1 + rnd() * 2); }
+  g.restore();
+  g.lineWidth = 3; g.strokeStyle = INK; g.strokeRect(PAD, PAD, W, W);
+  artLabel(g, title, W, PAD);
 }
 function openArt() { $('artTitle').value = ''; paintArt($('artCanvas'), ''); $('art').hidden = false; }
 function saveArt() {
@@ -2434,10 +2592,23 @@ function netResultNote() {
 
 // 면 그리기: 꼭짓점의 점 색이 서로 다르면, 각 점에서 그 색이 물감처럼 번져 나와 면 안에서 섞인다. 색이 한 가지면 고르게 칠한다.
 // 방금 닫은 면은 색이 점에서부터 퍼져 나가는 모습을 보여 준다(0.9초).
+// 완성한 원리의 움직임 차례: 판 위의 (사람, 원리) 묶음을 2.6초씩 돌아가며 하나만 움직인다. 화면을 다시 그리면 지금 차례인 묶음을 다시 표시한다
+const PRT = { i: 0 };
+function prApply(restart) {
+  if (typeof document === 'undefined') return;
+  const b = $('board'), els = [...b.querySelectorAll('[data-g]')];
+  const keys = [...new Set(els.filter(e => e.classList.contains('dot')).map(e => e.dataset.g))].sort();
+  if (!keys.length) return;
+  const cur = keys[PRT.i % keys.length];
+  if (restart) { els.forEach(e => e.classList.remove('act')); void b.offsetWidth; }
+  els.forEach(e => e.classList.toggle('act', e.dataset.g === cur));
+  if (restart) b.querySelectorAll('g.prf.act > animate').forEach(a => { try { a.beginElement(); } catch (e) {} });
+}
+if (typeof document !== 'undefined') setInterval(() => { PRT.i++; prApply(true); }, 2600);
 function faceSvg(fc, i) {       // 꼭짓점이 모두 같은 원리에 쓰인 면(= 그 원리를 완성한 면)은 숨 쉬듯 밝아졌다 어두워진다
   const dd = fc.pts.map(([x, y]) => S.cells[y][x]), u = dd[0] && dd[0].u;
   const s = faceSvg0(fc, i);
-  return u && !S.tut && dd.every(d => d && d.u === u && d.p === dd[0].p) ? `<g class="prf prf-${u}">${fxOff() ? '' : '<animate attributeName="opacity" values="1;.55;1" dur="2.4s" repeatCount="indefinite"/>'}${s}</g>` : s;
+  return u && !S.tut && dd.every(d => d && d.u === u && d.p === dd[0].p) ? `<g class="prf prf-${u}" data-g="${dd[0].p}:${u}">${fxOff() ? '' : '<animate attributeName="opacity" values="1;.5;1;.5;1" dur="2.2s" begin="indefinite" repeatCount="1"/>'}${s}</g>` : s;
 }
 function faceSvg0(fc, i) {
   const pts = fc.pts.map(q => q.join(',')).join(' '), dots = fc.pts.map(([x, y]) => S.cells[y][x]);
@@ -2487,10 +2658,28 @@ function render(hitCards = []) {
     g.sort((a, b) => id === 'grad' ? a.c.w - b.c.w : id === 'emph' || id === 'contrast' ? b.c.w - a.c.w : (a.x - b.x) || (a.y - b.y));
     const h0 = g[0].c.h, w0 = g[0].c.w;
     g.forEach((d, i) => PRI.set(key(d.x, d.y), { id, i, k: id === 'emph' ? (i ? 1 : 0) : id === 'contrast' ? (d.c.w === w0 ? 0 : 1) : id === 'comp' ? (d.c.h === h0 ? 0 : 1) : id === 'balance' ? (d.x + d.y * N < R + R * N ? 0 : 1) : i % 2 }));
+    // 균형: 마주 본 두 점을 가운데를 지나는 흐린 점선으로 잇고, 가운데에서 같은 거리임을 눈금(첫 쌍 한 줄, 둘째 쌍 두 줄)으로 보여 준다.
+    // 두 점에서 작은 구슬이 같은 빠르기로 가운데를 향해 가서 동시에 만난다. 짝끼리 함께 떠오르도록 --k도 쌍 번호로 바꾼다
+    if (id === 'balance') {
+      const seen = new Set(); let pi = 0;
+      g.forEach(d => {
+        const kd = key(d.x, d.y), m = g.find(e => e.x === N - 1 - d.x && e.y === N - 1 - d.y);
+        if (seen.has(kd) || !m || m === d) return;
+        seen.add(kd); seen.add(key(m.x, m.y)); PRI.get(kd).k = PRI.get(key(m.x, m.y)).k = pi % 2;
+        const dx = m.x - d.x, dy = m.y - d.y, L = Math.hypot(dx, dy), ux = dx / L, uy = dy / L, col = dotColor(d.c), n2 = v => v.toFixed(2);
+        prFlow += `<g class="pr-bal"><line x1="${d.x}" y1="${d.y}" x2="${m.x}" y2="${m.y}" stroke-width=".045" stroke-dasharray=".1 .14" opacity=".45"/>`;
+        for (const tq of [.25, .75]) for (let j = 0; j <= pi % 2; j++) {
+          const o = (j - (pi % 2) / 2) * .13, cx = d.x + dx * tq + ux * o, cy = d.y + dy * tq + uy * o;
+          prFlow += `<line x1="${n2(cx + uy * .16)}" y1="${n2(cy - ux * .16)}" x2="${n2(cx - uy * .16)}" y2="${n2(cy + ux * .16)}" stroke-width=".06" stroke-linecap="round" opacity=".6"/>`;
+        }
+        if (!fxOff()) for (const e of [d, m]) prFlow += `<circle class="prx" data-g="${gk}" r=".1" fill="${col}" stroke="#fff" stroke-width=".03" opacity="0"><animate attributeName="cx" values="${e.x};${R}" dur="2.4s" begin="${pi % 2 * 1.2}s" repeatCount="indefinite"/><animate attributeName="cy" values="${e.y};${R}" dur="2.4s" begin="${pi % 2 * 1.2}s" repeatCount="indefinite"/><animate attributeName="opacity" values="0;.9;.9;0" keyTimes="0;.15;.85;1" dur="2.4s" begin="${pi % 2 * 1.2}s" repeatCount="indefinite"/></circle>`;
+        prFlow += '</g>'; pi++;
+      });
+    }
     // 강조: 둘레의 점에서 가운데 큰 점으로 색이 흘러 들어간다
-    if (id === 'emph') g.slice(1).forEach((d, i) => prFlow += `<path class="pr-flow" d="M${(g[0].x + 1.5 * (d.x - g[0].x)).toFixed(2)} ${(g[0].y + 1.5 * (d.y - g[0].y)).toFixed(2)}L${g[0].x} ${g[0].y}" stroke="${dotColor(d.c)}" style="animation-delay:${(-i * .25).toFixed(2)}s"/>`);
+    if (id === 'emph') g.slice(1).forEach((d, i) => prFlow += `<path class="pr-flow prx" data-g="${gk}" d="M${(g[0].x + 1.5 * (d.x - g[0].x)).toFixed(2)} ${(g[0].y + 1.5 * (d.y - g[0].y)).toFixed(2)}L${g[0].x} ${g[0].y}" stroke="${dotColor(d.c)}" style="animation-delay:${(-i * .25).toFixed(2)}s"/>`);
     // 둘레 점이 가운데 바로 옆 칸이라 사이의 점선은 점에 가려진다 → 점선을 한 칸 더 바깥에서 시작하고, 오므라드는 색 고리를 겹친다
-    if (id === 'emph') [0, 1].forEach(j => prFlow += `<circle class="pr-gather" cx="${g[0].x}" cy="${g[0].y}" r="1.4" stroke="${dotColor((g[1 + j * 2] || g[0]).c)}" style="animation-delay:${-j}s"/>`);
+    if (id === 'emph') [0, 1].forEach(j => prFlow += `<circle class="pr-gather prx" data-g="${gk}" cx="${g[0].x}" cy="${g[0].y}" r="1.4" stroke="${dotColor((g[1 + j * 2] || g[0]).c)}" style="animation-delay:${-j}s"/>`);
   }
   let svg = `<svg viewBox="-0.5 -0.5 ${N} ${N}">`;
   // 바둑판 줄 대신, 놓을 수 있는 자리마다 흐린 점만 찍는다 (맨 판처럼 보이되 간격은 가늠할 수 있게)
@@ -2514,7 +2703,7 @@ function render(hitCards = []) {
       // 돌풍·밀어내기로 방금 움직인 점은 원래 자리에서 미끄러져 오는 것처럼 보이게 한다 (--bx, --by: 점 너비 기준으로 한 칸)
       const bl = S.blown && S.blown.get(key(x, y)), slide = bl ? `;--bx:${(bl[0] * 100 / DOT_RATIO[c.w]).toFixed(0)}%;--by:${(bl[1] * 100 / DOT_RATIO[c.w]).toFixed(0)}%` : '';
       const pr = PRI.get(key(x, y));
-      html += `<div class="dot ${isNew ? 'new' : ''} ${bl ? 'blown' : ''} ${c.u ? 'used' : ''} ${c.z ? 'zlock' : ''} ${!S.over && c.p === S.cur ? 'mine' : ''} ${S.blink && S.blink.keys.has(key(x, y)) && performance.now() < S.blink.until ? 'blk' : ''} ${pr ? 'pr pr-' + pr.id : ''}" style="left:${pos(x)}%;top:${pos(y)}%;width:${d}%;height:${d}%;--c:${dotColor(c)}${slide}${pr ? `;--i:${pr.i};--k:${pr.k};--g:${c.w === 1 ? 1.9 : c.w === 2 ? 1.3 : 1}` : ''}">${ringSvg(S.players[c.p].bs, lit(c.p) ? LIT : DIM, !S.over && c.p === S.cur)}${c.s ? `<i class="sd ${opt.constel && starsLinked(c.p, [x, y]) > 1 ? 'on' : ''}">★</i>` : ''}</div>`;
+      html += `<div class="dot ${isNew ? 'new' : ''} ${bl ? 'blown' : ''} ${c.u ? 'used' : ''} ${c.z ? 'zlock' : ''} ${!S.over && c.p === S.cur ? 'mine' : ''} ${S.blink && S.blink.keys.has(key(x, y)) && performance.now() < S.blink.until ? 'blk' : ''} ${pr ? 'pr pr-' + pr.id : ''}"${pr ? ` data-g="${c.p}:${c.u}"` : ''} style="left:${pos(x)}%;top:${pos(y)}%;width:${d}%;height:${d}%;--c:${dotColor(c)}${slide}${pr ? `;--i:${pr.i};--k:${pr.k};--g:${c.w === 1 ? 1.9 : c.w === 2 ? 1.3 : 1}` : ''}">${ringSvg(S.players[c.p].bs, lit(c.p) ? LIT : DIM, !S.over && c.p === S.cur)}${c.s ? `<i class="sd ${opt.constel && starsLinked(c.p, [x, y]) > 1 ? 'on' : ''}">★</i>` : ''}</div>`;
     }
     if (S.over) continue;
     let cls = '';
@@ -2534,7 +2723,8 @@ function render(hitCards = []) {
   if (td) html += `<div class="tiltshade" style="background:linear-gradient(${(td.ang + 90).toFixed(0)}deg, transparent 48%, ${td.col} 135%);opacity:${(.3 + .55 * td.r).toFixed(2)}"></div>`
     + `<div class="tiltmark" style="left:${(50 + td.ux / td.m * 49).toFixed(1)}%;top:${(50 + td.uy / td.m * 49).toFixed(1)}%;--a:${td.ang.toFixed(0)}deg;--s:${(.75 + .6 * td.r).toFixed(2)}"><svg viewBox="0 0 32 20" fill="none" stroke-linecap="round" stroke-linejoin="round">`
     + [0, 1, 2].map(i => `<g><path d="M${3 + i * 9} 3l7 7-7 7" stroke="#fff" stroke-width="5.5"/><path d="M${3 + i * 9} 3l7 7-7 7" stroke="${td.col}" stroke-width="3"/>${fxOff() ? '' : `<animate attributeName="opacity" values=".25;1;.25" dur="1s" begin="${(i * .2).toFixed(1)}s" repeatCount="indefinite"/>`}</g>`).join('') + `</svg></div>`;
-  b.innerHTML = html + '<div class="cliff"></div>';     // 판의 옆면(섬 테마에서만 보인다)
+  b.innerHTML = html + '<div class="cliff"></div>';
+  prApply(false);     // 판의 옆면(섬 테마에서만 보인다)
   keepFx.forEach(e => b.appendChild(e));
   const k = Math.min(t.risk, 1.25) * MAX_ANGLE / S.limit / Math.max(t.risk, .0001);
   b.style.transform = `rotateX(${-t.ty * k}deg) rotateY(${t.tx * k}deg)`;
@@ -2791,6 +2981,7 @@ $('btnArt').onclick = openArt;
 $('btnArtSave').onclick = saveArt;
 $('btnArtClose').onclick = () => { $('art').hidden = true; };
 $('artTitle').oninput = () => paintArt($('artCanvas'), $('artTitle').value.trim());
+$('artStyle').addEventListener('click', () => paintArt($('artCanvas'), $('artTitle').value.trim()));   // 스타일을 바꾸면 바로 다시 그린다 (고른 값은 위의 .seg 공통 처리에서 opt.artStyle에 들어간다)
 $('btnNew').onclick = $('btnSetup').onclick = () => askLeave(() => {
   closeAll();
   if (NET.on) { netLeave(); newGame(); useMenuLook(); $('mode').hidden = false; return; }   // 온라인 방에서는 방을 나가 방식 고르기로
