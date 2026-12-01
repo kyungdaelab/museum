@@ -228,7 +228,7 @@
   #picker .wsel { fill: none; stroke: var(--ink); stroke-width: 5; stroke-linejoin: round; pointer-events: none; }
   #picker .wmark { fill: none; stroke: var(--ink); stroke-width: 2; stroke-dasharray: 5 5; opacity: .65; pointer-events: none; }   /* 보색 자리(점선) */
   #picker .side { display: grid; gap: 6px; grid-column: auto; }
-  #picker .wnow { display: grid; gap: 1px; padding: 0 2px 2px; font-size: 14px; }
+  #picker .wnow { display: grid; gap: 1px; padding: 6px 10px; font-size: 14px; background: color-mix(in srgb, var(--panel) 90%, transparent); border-radius: 10px; }   /* 그림 배경 위에서도 읽히게 바탕을 깐다 */
   #picker .wnow small { color: var(--sub); display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
   #picker .wnow .sw { width: 11px; height: 11px; border-radius: 50%; display: inline-block; }
   #picker .size { min-height: 36px; justify-content: flex-start; padding: 0 10px; gap: 8px; font-size: 14px; }
@@ -252,6 +252,28 @@
   .score .pts { font-weight: 800; font-size: 20px; min-width: 40px; text-align: right; font-variant-numeric: tabular-nums; }
   .score.now { margin: 0 -10px; padding: 7px 10px; background: #f3f1ec; border-radius: 10px; }
   .score.outp { opacity: .45; }
+  /* 우승 조건: 점수판 맨 위에 늘 보이는 한 묶음 */
+  .goal { margin: 0 0 6px; padding: 8px 10px; border-radius: 10px; background: color-mix(in srgb, var(--ink) 7%, transparent); font-size: 13px; line-height: 1.55; color: var(--ink) !important; word-break: keep-all; }
+  .goal b { font-weight: 800; }
+  .goal .gs { color: #c98600; font-weight: 800; }
+  .goal:empty { display: none; }
+  /* 점수판 한 줄: 고리 | 이름(윗줄) + 원리 동그라미·별·남은 점(아랫줄) | 점수. 이름과 '남은 점'이 중간에서 꺾이지 않게 한다 */
+  .score .who { flex: 1; min-width: 0; display: grid; gap: 3px; }
+  .score .who .name { flex: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.25; }
+  .score .who .name .ln { display: inline; margin-left: 6px; font-size: 12px; font-weight: 500; color: var(--sub); }
+  .score .meta { display: flex; align-items: center; gap: 4px 10px; flex-wrap: wrap; }
+  .score .meta .left { white-space: nowrap; }
+  /* 온라인: 내 줄에는 '나' 딱지와 왼쪽 띠, 내 차례가 되면 줄 전체가 초록으로 바뀌고 차례 표시도 초록으로 깜빡인다 */
+  .score .me { font-style: normal; margin-left: 6px; font-size: 12px; font-weight: 800; color: #fff; background: var(--ok); border-radius: 999px; padding: 1px 8px; vertical-align: 1px; }
+  .score.mine { margin: 0 -10px; padding: 7px 10px 7px 6px; border-left: 4px solid var(--ok); border-radius: 10px; }
+  .score.mine.now, [data-theme] .score.mine.now { background: var(--ok); color: #fff; animation: myrow 1.1s ease-in-out infinite alternate; }
+  .score.mine.now .left, .score.mine.now .ln, .score.mine.now .zs { color: #fff !important; }
+  .score.mine.now .me { background: #fff; color: var(--ok); }
+  .score.mine.now .got i { border-color: rgba(255,255,255,.75); } .score.mine.now .got i.on { background: #fff; border-color: #fff; }
+  @keyframes myrow { from { box-shadow: 0 0 0 0 color-mix(in srgb, var(--ok) 60%, transparent); } to { box-shadow: 0 0 0 6px color-mix(in srgb, var(--ok) 0%, transparent); } }
+  .turn.myturn { outline: 3px solid var(--ok); outline-offset: 2px; border-radius: 12px; }
+  .turn.myturn .mine { font-size: 15px; padding: 4px 14px; animation: myrow 1.1s ease-in-out infinite alternate; }
+  @media (prefers-reduced-motion: reduce) { .score.mine.now, .turn.myturn .mine { animation: none; } }
   .princ { padding: 12px 0; border-top: 1px solid var(--line); display: grid; grid-template-columns: 112px 1fr; gap: 12px; align-items: start; }
   .illus { display: block; width: 100%; height: auto; border-radius: 10px; }
   #introCards .princ { grid-template-columns: 220px 1fr; gap: 18px; padding: 16px 0; }
@@ -940,7 +962,7 @@
   </section>
 
   <aside>
-    <div class="card"><h2><span>점수</span><span id="round"></span></h2><div id="scores"></div></div>
+    <div class="card"><h2><span>점수</span><span id="round"></span></h2><p class="goal" id="goalLine"></p><div id="scores"></div></div>
     <div class="card"><h2><span>이번 판의 조형 원리</span><button class="link" id="btnIntro">크게 보기</button></h2><div id="cards"></div></div>
     <div class="card">
       <h2>기본 점수 (조형 요소)</h2>
@@ -951,6 +973,8 @@
         <b>선</b><span>내 점 둘을 잇는다 · <em>+1</em></span>
         <b>면</b><span>선이 닫혀 안쪽이 생긴다 · <em>+2</em></span>
         <b>형</b><span id="shapeList"></span>
+        <b>★ 별</b><span id="starHelp"></span>
+        <b>별자리</b><span id="zodHelp"></span>
       </div>
     </div>
     <div class="card"><h2>기록</h2><div class="log" id="log"></div></div>
@@ -2673,6 +2697,7 @@ function render(hitCards = []) {
     : S.tut ? `<span class="chip">${ringSvg(P.bs, LIT)}</span>연습 중 <small>차례 제한 없이 자유롭게 놓아 볼 수 있습니다</small>`
     : `<span class="chip">${ringSvg(P.bs, LIT)}</span>${who(P)} 차례 ${NET.on && S.cur === NET.seat ? '<em class="mine">내 차례</em>' : ''}${S.final ? '<em class="final">마지막 바퀴</em>' : ''}<small>남은 행동${S.round === 1 && S.handicap[S.oi] ? ` (마지막 순서라 첫 차례만 ${opt.acts - S.handicap[S.oi]}번)` : ''}</small>
        <span class="pips">${Array.from({ length: opt.acts }, (_, i) => `<i class="${i < S.acts ? 'on' : ''}"></i>`).join('')}</span><span class="clock" id="clock" hidden></span>`;
+  $('turn').classList.toggle('myturn', !!(NET.on && S.cur === NET.seat && !S.over && !S.tut));
   tick();
   // 판 위 띠 왼쪽: 이 맵의 효과와 지금 상태 (돌풍 예보, 밀어내기 사용 여부)
   $('mapInfo').innerHTML = S.map.id === 'none' ? '' :
@@ -2811,11 +2836,16 @@ function render(hitCards = []) {
   if (FX.game !== S) { FX.game = S; FX.turn = tk; }
   else if (tk !== FX.turn) { FX.turn = tk; if (tk) sfx(NET.on && S.cur === NET.seat ? 'myturn' : 'turn'); }
 
+  // 우승 조건과 별 설명 (점수판 위, 기본 점수 표)
+  const zn = zodNeed();
+  $('goalLine').innerHTML = S.tut ? '' : `<b>우승</b> 조형 원리 <b>${S.cards.length}가지</b>를 먼저 모두 완성한 사람.`
+    + (zn ? ` <span class="gs">★</span> 별 점 ${zn}개를 이어 별자리를 완성하면 <b>원리 하나로 칩니다.</b>` : '') + ` 판을 떨어뜨리면 탈락.`;
+  $('starHelp').innerHTML = opt.star ? `판 바깥쪽에 가끔 뜨는 별 자리에 점을 놓는다 · <em>+${opt.star}</em>` : '이번 판에는 별이 뜨지 않는다';
+  $('zodHelp').innerHTML = opt.constel ? `내 별 점 2개를 선으로 잇는다 · <em>+${opt.constel.two}</em> · 하나 더 이을 때마다 <em>+${opt.constel.more}</em>` + (zn ? ` · ${zn}개면 원리 하나` : '') : '—';
   // 점수판
   $('scores').innerHTML = S.players.map((p, i) =>
-    `<div class="score ${i === S.cur && !S.over ? 'now' : ''} ${p.fallen ? 'outp' : ''}"><span class="chip">${ringSvg(p.bs, LIT)}</span>
-     <span class="name">${who(p)}${NET.on && i === NET.seat ? '<em class="me">(나)</em>' : ''}</span><span class="got" title="완성한 원리">${S.cards.map(c => `<i class="${p.done.has(c.id) ? 'on' : ''}"></i>`).join('')}${zodNeed() && !S.tut ? `<b class="zs ${p.done.has('zodiac') ? 'on' : ''}" title="별 점 ${zodNeed()}개를 이어 별자리를 완성하면 원리 하나로 칩니다">★${p.done.has('zodiac') ? '' : `${Math.min(p.zod || 0, zodNeed())}/${zodNeed()}`}</b>` : ''}</span>
-     <span class="left">${p.fallen ? '탈락 · ' : ''}남은 점 ${dotsLeft(p)}${S.attack && p.erasers ? ` · 깎기 ${p.erasers}` : ''}${p.shield ? ' · 보호 중' : ''}</span><span class="pts">${p.score}</span></div>`).join('');
+    `<div class="score ${i === S.cur && !S.over ? 'now' : ''} ${p.fallen ? 'outp' : ''} ${NET.on && i === NET.seat ? 'mine' : ''}"><span class="chip">${ringSvg(p.bs, LIT)}</span>
+     <span class="who"><span class="name">${who(p)}${NET.on && i === NET.seat ? `<em class="me">${i === S.cur && !S.over ? '나 · 내 차례' : '나'}</em>` : ''}</span><span class="meta"><span class="got" title="완성한 원리">${S.cards.map(c => `<i class="${p.done.has(c.id) ? 'on' : ''}"></i>`).join('')}${zodNeed() && !S.tut ? `<b class="zs ${p.done.has('zodiac') ? 'on' : ''}" title="별 점 ${zodNeed()}개를 이어 별자리를 완성하면 원리 하나로 칩니다">★${p.done.has('zodiac') ? '' : `${Math.min(p.zod || 0, zodNeed())}/${zodNeed()}`}</b>` : ''}</span><span class="left">${p.fallen ? '탈락 · ' : ''}남은 점 ${dotsLeft(p)}${S.attack && p.erasers ? ` · 깎기 ${p.erasers}` : ''}${p.shield ? ' · 보호 중' : ''}</span></span></span><span class="pts">${p.score}</span></div>`).join('');
 
   // 원리 카드
   $('cards').innerHTML = S.cards.map(c => cardHtml(c, hitCards.includes(c.id))).join('');
