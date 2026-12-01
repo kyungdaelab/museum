@@ -48,6 +48,10 @@
   .inp { min-height: 48px; border-radius: 12px; border: 2px solid var(--line); padding: 0 14px; font: inherit; font-size: 16px; background: var(--panel); color: var(--ink); width: 100%; }
   .inp:focus { outline: none; border-color: var(--ink); }
   .joinrow { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
+  /* 친구에게 소개하기: 게임 주소 + 링크 복사(휴대폰처럼 공유 기능이 있는 기기에서는 공유하기도) */
+  .sharerow { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .shareurl { flex: 1 1 180px; min-width: 0; font-size: 13px; color: var(--sub); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .sharerow .btn { flex: none; }
   .roomcode { font-size: 64px; font-weight: 900; letter-spacing: .12em; line-height: 1.1; text-align: center; font-variant-numeric: tabular-nums; }
   .peers { display: grid; gap: 6px; }
   .peers .score { background: var(--bg); border-radius: 10px; padding: 8px 12px; }
@@ -1005,6 +1009,12 @@
       <button class="btn" id="btnJoin">방 참가</button>
     </div>
     <p class="note" id="modeNote"></p>
+    <div class="divider">친구에게 소개하기</div>
+    <div class="sharerow">
+      <span class="shareurl" id="shareUrl"></span>
+      <button class="btn" id="btnCopyLink">링크 복사</button>
+      <button class="btn" id="btnShare" hidden>공유하기</button>
+    </div>
     <button class="link" id="btnModeHome">← 처음 화면으로</button>
   </div>
 </div>
@@ -2489,7 +2499,6 @@ function artLabel(g, title, W, PAD) {
   g.fillStyle = '#6b6458'; g.font = `500 28px ${F}`;
   g.fillText(`${S.players.filter(p => !p.ai).map(p => p.name).join(' · ')}  |  ${GAME_NAME}  |  ${d.getFullYear()}. ${d.getMonth() + 1}. ${d.getDate()}.`, PAD, PAD + W + 132, tw);
   if (!qr) return;
-  g.font = `600 24px ${F}`; g.fillText('QR을 찍으면 이 게임을 할 수 있어요 →', PAD, PAD + W + 180, tw);
   g.fillStyle = '#fff'; g.fillRect(qx, qy, qs, qs);
   g.fillStyle = '#000'; qr.forEach((row, y) => row.forEach((v, x) => { if (v) g.fillRect(qx + (x + 2) * cell, qy + (y + 2) * cell, cell, cell); }));
 }
@@ -3009,6 +3018,17 @@ $('btnHome').onclick = () => askLeave(() => {    // 처음 화면으로
   if (NET.on) netLeave();
   closeAll(); newGame(); useMenuLook(); $('title').hidden = false;
 });
+// 친구에게 소개하기: 게임 주소를 복사한다. 복사 기능이 막힌 브라우저에서는 글 상자를 잠깐 만들어 복사한다. 공유 기능이 있는 기기(휴대폰)에서는 공유하기 버튼도 보인다
+$('shareUrl').textContent = GAME_URL.replace(/^https?:\/\//, '');
+$('btnCopyLink').onclick = async () => {
+  let ok = false;
+  try { await navigator.clipboard.writeText(GAME_URL); ok = true; } catch (e) {
+    try { const ta = document.createElement('textarea'); ta.value = GAME_URL; ta.style.cssText = 'position:fixed;opacity:0'; document.body.appendChild(ta); ta.select(); ok = document.execCommand('copy'); ta.remove(); } catch (e2) {}
+  }
+  const b = $('btnCopyLink'); b.textContent = ok ? '복사했습니다 ✓' : '복사하지 못했습니다'; setTimeout(() => b.textContent = '링크 복사', 2200);
+  if (!ok) $('shareUrl').style.whiteSpace = 'normal';       // 복사가 안 되면 주소를 다 보여 줘서 직접 옮겨 적을 수 있게
+};
+if (navigator.share) { $('btnShare').hidden = false; $('btnShare').onclick = () => navigator.share({ title: GAME_NAME, text: '점·선·면으로 작품을 완성하는 게임, 같이 해 보자!', url: GAME_URL }).catch(() => {}); }
 $('btnArt').onclick = openArt;
 $('btnArtSave').onclick = saveArt;
 $('btnArtClose').onclick = () => { $('art').hidden = true; };
