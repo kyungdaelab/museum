@@ -513,7 +513,7 @@
   .dot.pr-emph[style*="--k:0"] { animation: prcore 2s ease-in-out infinite; outline: 3px solid color-mix(in srgb, var(--c) 70%, transparent); }
   @keyframes prsend { 0%, 100% { scale: 1; filter: none; } 30% { scale: .72; filter: brightness(1.25); } }
   @keyframes prcore { 0%, 100% { scale: 1; outline-offset: 0; filter: none; } 55% { scale: 1.26; outline-offset: 12px; outline-color: transparent; filter: brightness(1.35); } }
-  .pr-bal line { stroke: var(--ink); }
+  .pr-bal { color: var(--ink); } .pr-bal line { stroke: var(--ink); }
   .pr-flow { fill: none; stroke-width: .15; stroke-linecap: round; stroke-dasharray: .12 .3; animation: prflow 1s linear infinite; }
   /* 강조: 바깥에서 가운데 점으로 오므라드는 색 고리 (시선이 한곳으로 모인다) */
   .pr-gather { fill: none; stroke-width: .1; transform-box: fill-box; transform-origin: center; animation: prgather 2s ease-in infinite; }
@@ -2695,7 +2695,11 @@ function render(hitCards = []) {
         if (seen.has(kd) || !m || m === d) return;
         seen.add(kd); seen.add(key(m.x, m.y)); PRI.get(kd).k = PRI.get(key(m.x, m.y)).k = pi % 2;
         const dx = m.x - d.x, dy = m.y - d.y, L = Math.hypot(dx, dy), ux = dx / L, uy = dy / L, col = dotColor(d.c), n2 = v => v.toFixed(2);
-        prFlow += `<g class="pr-bal"><line x1="${d.x}" y1="${d.y}" x2="${m.x}" y2="${m.y}" stroke-width=".045" stroke-dasharray=".1 .14" opacity=".45"/>`;
+        // 점선은 점에서 출발해 가운데로 갈수록 흐려져 사라진다 (여러 사람의 균형이 겹쳐도 가운데가 복잡해지지 않게). 가운데까지는 구슬만 간다
+        prFlow += `<g class="pr-bal">`;
+        [d, m].forEach((e, ei) => { const gid = `bal${gk.replace(':', '_')}_${pi}_${ei}`, ex = e.x + (R - e.x) * .62, ey = e.y + (R - e.y) * .62;
+          prFlow += `<linearGradient id="${gid}" gradientUnits="userSpaceOnUse" x1="${e.x}" y1="${e.y}" x2="${n2(ex)}" y2="${n2(ey)}"><stop offset="0" stop-color="currentColor" stop-opacity=".55"/><stop offset=".55" stop-color="currentColor" stop-opacity=".35"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></linearGradient>`
+            + `<path d="M${e.x} ${e.y}L${n2(ex)} ${n2(ey)}" fill="none" stroke="url(#${gid})" stroke-width=".05" stroke-dasharray=".1 .14"/>`; });
         for (const tq of [.25, .75]) for (let j = 0; j <= pi % 2; j++) {
           const o = (j - (pi % 2) / 2) * .13, cx = d.x + dx * tq + ux * o, cy = d.y + dy * tq + uy * o;
           prFlow += `<line x1="${n2(cx + uy * .16)}" y1="${n2(cy - ux * .16)}" x2="${n2(cx - uy * .16)}" y2="${n2(cy + ux * .16)}" stroke-width=".06" stroke-linecap="round" opacity=".6"/>`;
