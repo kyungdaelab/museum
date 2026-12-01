@@ -168,6 +168,9 @@
   .dot.mine::after { content: ""; position: absolute; inset: 36%; border-radius: 50%; background: #1d1230; box-shadow: 0 0 0 1.5px #fff; }
   /* 원리에 쓴 점: 누구 것이든 금색 테두리를 두른다 */
   .dot.used { outline: 2px solid #ffd84a; outline-offset: 1px; }
+  /* 완성한 별자리의 별 점: 금색 테두리 + 별이 더 크게 빛난다 (깎이거나 부서지지 않는 점) */
+  .dot.zlock { outline: 2px solid #ffd84a; outline-offset: 1px; }
+  .dot.zlock .sd { font-size: 19px; right: -11px; top: -15px; filter: drop-shadow(0 0 4px #fff3a8); }
   .dot.used::after { content: ""; position: absolute; inset: 14%; border-radius: 0; box-shadow: none; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10' fill='none' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.2 5.4L4.3 7.5L7.9 2.9' stroke='%231d1230' stroke-width='3'/%3E%3Cpath d='M2.2 5.4L4.3 7.5L7.9 2.9' stroke='%23fff' stroke-width='1.5'/%3E%3C/svg%3E") center / contain no-repeat; }
   /* 선을 막고 있는 점: 빨간 테두리로 깜빡인다 */
   .dot.blk { animation: blk .25s ease-in-out 6 alternate !important; outline: 3px solid #ff2d2d; outline-offset: 3px; }
@@ -805,7 +808,7 @@
   @media (max-width: 600px) {
     .rl > div { grid-template-columns: 1fr; gap: 4px; padding: 12px 0; }
     .rtabs { display: grid; grid-template-columns: repeat(4, 1fr); }   /* 일곱 탭을 4 + 3 두 줄로 고르게 */
-    .rtabs button { padding: 0 4px; font-size: 13px; }
+    .rtabs button { padding: 0 2px; font-size: 13px; white-space: nowrap; letter-spacing: -0.03em; }
   }
   .rules b { display: inline-block; min-width: 3.2em; }
   .rank { display: grid; gap: 6px; }
@@ -1102,7 +1105,7 @@
           <div><dt>얻기</dt><dd><ul><li>원리를 하나 완성할 때마다 1회를 얻고, 바로 쓸 수 있습니다.</li><li>행동 횟수를 쓰지 않습니다.</li></ul></dd></div>
           <div><dt>쓰기</dt><dd><ul><li>내 차례에 ‘깎기’를 누르고 상대의 점을 누릅니다.</li></ul></dd></div>
           <div><dt>깎이면</dt><dd><ul><li>대·중 점은 한 단계 작아지고, 이어진 선과 면은 그대로 남습니다.</li><li>소 점은 사라지면서 이어진 선과 면도 함께 사라집니다. 점은 주인 손으로 돌아갑니다.</li></ul></dd></div>
-          <div><dt>못 깎는 점</dt><dd><ul><li>원리에 이미 쓴 점(✓).</li><li>‘보호 중’인 사람의 점. 깎인 사람은 자기 다음 차례가 올 때까지 보호됩니다.</li></ul></dd></div>
+          <div><dt>못 깎는 점</dt><dd><ul><li>원리에 이미 쓴 점(✓).</li><li>완성한 별자리의 별 점.</li><li>‘보호 중’인 사람의 점. 깎인 사람은 자기 다음 차례가 올 때까지 보호됩니다.</li></ul></dd></div>
           <div><dt>책임</dt><dd><ul><li>깎아서 판이 떨어지면 깎은 사람이 탈락합니다.</li></ul></dd></div>
         </dl>
       </section>
@@ -1110,7 +1113,7 @@
         <dl class="rl">
           <div><dt>별 자리</dt><dd><ul><li>판 바깥쪽 빈 자리에 가끔 별이 뜹니다.</li><li>거기에 점을 놓으면 <em class="rp">+3</em></li><li>바깥쪽이라 놓으면 판이 기웁니다.</li><li>누가 먹으면 몇 차례 뒤에 다른 곳에 새 별이 뜹니다.</li></ul></dd></div>
           <div><dt>별자리 잇기</dt><dd><ul><li>별 자리에 놓은 점은 작은 별이 붙은 ‘별 점’이 됩니다.</li><li>내 별 점 2개를 선으로 이으면 <em class="rp">+3</em></li><li>별 점을 하나 더 이을 때마다 <em class="rp">+5</em></li><li>내 다른 점을 거쳐 이어도 됩니다.</li><li>나중에 선이 끊겨도 받은 점수는 그대로입니다.</li></ul></dd></div>
-          <div><dt>별자리 완성</dt><dd><ul><li>별 점을 3개(3명 판은 4개)까지 이으면 마지막 별자리가 완성됩니다.</li><li><b>조형 원리 하나를 완성한 것으로 칩니다.</b> 원리 3가지와 별자리로도 우승할 수 있습니다.</li><li>한 판에 한 번만 인정됩니다.</li><li>점수판의 ★ 옆 숫자가 지금까지 이은 별 수입니다.</li></ul></dd></div>
+          <div><dt>별자리 완성</dt><dd><ul><li>별 점을 3개(3명 판은 4개)까지 이으면 마지막 별자리가 완성됩니다.</li><li><b>조형 원리 하나를 완성한 것으로 칩니다.</b> 원리 3가지와 별자리로도 우승할 수 있습니다.</li><li>한 판에 한 번만 인정됩니다.</li><li>완성에 쓴 별 점은 금색 테두리가 생기고, <b>깎이거나 부서지지 않습니다.</b></li><li>점수판의 ★ 옆 숫자가 지금까지 이은 별 수입니다.</li></ul></dd></div>
           <div><dt>이름</dt><dd><ul><li>옛 점성술에서 열두 별자리를 불·흙·공기·물로 셋씩 나눈 데서 가져왔습니다.</li></ul></dd></div>
         </dl>
       </section>
@@ -1641,7 +1644,7 @@ function captureIn(p, pts) {
   const got = [];
   for (let y = 0; y < S.N; y++) for (let x = 0; x < S.N; x++) {
     const c = S.cells[y][x];
-    if (c && c.p !== p && !c.u && inPoly(pts, x, y)) got.push({ x, y, c });
+    if (c && c.p !== p && !c.u && !c.z && inPoly(pts, x, y)) got.push({ x, y, c });
   }
   if (!got.length) return null;
   got.forEach(g => S.cells[g.y][g.x] = null);
@@ -1768,7 +1771,7 @@ function tap(x, y) {
 const usableErasers = p => p.erasers - p.newErasers;   // 지금 쓸 수 있는 지우기 (이번 차례에 얻은 것은 제외)
 function canErase(x, y) {
   const c = S.cells[y][x];
-  if (!c || c.p === S.cur || (c.w !== 1 && !opt.shrink) || c.u) return false;
+  if (!c || c.p === S.cur || (c.w !== 1 && !opt.shrink) || c.u || c.z) return false;
   const owner = S.players[c.p];
   if (opt.hitCap && owner.hits >= opt.hitCap) return false;   // 한 사람이 한 판에 지워질 수 있는 횟수 제한
   return !(opt.shield && owner.shield);                       // 보호 중인 사람의 점은 못 지운다
@@ -1921,11 +1924,11 @@ function drawZodiac() {       // 판 바깥 귀퉁이에 사람마다 한 자리
 }
 // ── 별자리 잇기: 별 자리에 놓은 점은 '별 점'(c.s)이 된다. 내 별 점끼리 선으로 이어지면(내 다른 점을 거쳐도 된다) 별자리 보너스.
 // 한 점에서 내 선을 따라 닿는 점들 가운데 별 점이 몇 개인가
-function starsLinked(p, a) {
+function starsLinked(p, a, lock) {      // lock: 닿는 별 점을 보호 표시(c.z)한다 — 완성한 별자리의 별 점은 깎이거나 부서지지 않는다
   const k0 = key(...a), seen = new Set([k0]), q = [k0]; let k = 0;
   while (q.length) {
     const c = q.pop(), [x, y] = unkey(c), d = S.cells[y][x];
-    if (d && d.s) k++;
+    if (d && d.s) { k++; if (lock) d.z = true; }
     for (const n of S.adj[p].get(c) || []) if (!seen.has(n)) { seen.add(n); q.push(n); }
   }
   return k;
@@ -1989,7 +1992,7 @@ function pushNeighbor(x, y) {
   const mine = S.cells[y][x];
   for (const [dx, dy] of DIR8) {
     const tx = x + dx, ty = y + dy, c = at(tx, ty);
-    if (!c || c.p === S.cur || c.w >= mine.w || c.u) continue;
+    if (!c || c.p === S.cur || c.w >= mine.w || c.u || c.z) continue;
     const nx = tx + dx, ny = ty + dy, inside = inb(nx, ny);
     if (inside && (S.cells[ny][nx] || blocked(nx, ny))) continue;
     detach(tx, ty); S.cells[ty][tx] = null;
@@ -2005,7 +2008,7 @@ function pushNeighbor(x, y) {
 // 앞이 막힌 점은 그대로 있고, 돌풍 때문에 판이 무너질 것 같으면 바람이 잦아든다(아무도 밀리지 않는다).
 function blowGust() {
   const [dx, dy, arrow] = S.gust, movers = [];
-  for (let y = 0; y < S.N; y++) for (let x = 0; x < S.N; x++) { const c = S.cells[y][x]; if (c && !c.u && !hasLines(x, y)) movers.push([x, y]); }
+  for (let y = 0; y < S.N; y++) for (let x = 0; x < S.N; x++) { const c = S.cells[y][x]; if (c && !c.u && !c.z && !hasLines(x, y)) movers.push([x, y]); }
   movers.sort((a, b) => (b[0] * dx + b[1] * dy) - (a[0] * dx + a[1] * dy));     // 바람이 가는 쪽 점부터 옮겨야 서로 막지 않는다
   const moved = [];
   for (const [x, y] of movers) {
@@ -2073,7 +2076,7 @@ function drawLine(a, b) {
   }
   // 별자리 완성 = 원리 하나 대신: 별 점을 opt.zodAs개까지 이으면 원리 하나를 완성한 것으로 친다 (한 판에 한 번, 사람마다)
   const zodDone = !!(zodNeed() && constel >= zodNeed() && !S.tut && !S.players[p].done.has('zodiac'));
-  if (zodDone) S.players[p].done.add('zodiac');
+  if (zodDone) { S.players[p].done.add('zodiac'); starsLinked(p, a, true); }
   finish(g, { type: 'line', shape: made, constel, zod: constel ? zodOf(p, constel).n : '', zodDone });
   if (cap && cap.got.length) {                  // 누가 누구의 점을 가뒀는지 알리고, 사라지는 모습을 보여 준다
     const P = S.players[p], owners = [...new Set(cap.got.map(q => q.c.p))].map(i => nm(S.players[i])).join(', ');
@@ -2511,7 +2514,7 @@ function render(hitCards = []) {
       // 돌풍·밀어내기로 방금 움직인 점은 원래 자리에서 미끄러져 오는 것처럼 보이게 한다 (--bx, --by: 점 너비 기준으로 한 칸)
       const bl = S.blown && S.blown.get(key(x, y)), slide = bl ? `;--bx:${(bl[0] * 100 / DOT_RATIO[c.w]).toFixed(0)}%;--by:${(bl[1] * 100 / DOT_RATIO[c.w]).toFixed(0)}%` : '';
       const pr = PRI.get(key(x, y));
-      html += `<div class="dot ${isNew ? 'new' : ''} ${bl ? 'blown' : ''} ${c.u ? 'used' : ''} ${!S.over && c.p === S.cur ? 'mine' : ''} ${S.blink && S.blink.keys.has(key(x, y)) && performance.now() < S.blink.until ? 'blk' : ''} ${pr ? 'pr pr-' + pr.id : ''}" style="left:${pos(x)}%;top:${pos(y)}%;width:${d}%;height:${d}%;--c:${dotColor(c)}${slide}${pr ? `;--i:${pr.i};--k:${pr.k};--g:${c.w === 1 ? 1.9 : c.w === 2 ? 1.3 : 1}` : ''}">${ringSvg(S.players[c.p].bs, lit(c.p) ? LIT : DIM, !S.over && c.p === S.cur)}${c.s ? `<i class="sd ${opt.constel && starsLinked(c.p, [x, y]) > 1 ? 'on' : ''}">★</i>` : ''}</div>`;
+      html += `<div class="dot ${isNew ? 'new' : ''} ${bl ? 'blown' : ''} ${c.u ? 'used' : ''} ${c.z ? 'zlock' : ''} ${!S.over && c.p === S.cur ? 'mine' : ''} ${S.blink && S.blink.keys.has(key(x, y)) && performance.now() < S.blink.until ? 'blk' : ''} ${pr ? 'pr pr-' + pr.id : ''}" style="left:${pos(x)}%;top:${pos(y)}%;width:${d}%;height:${d}%;--c:${dotColor(c)}${slide}${pr ? `;--i:${pr.i};--k:${pr.k};--g:${c.w === 1 ? 1.9 : c.w === 2 ? 1.3 : 1}` : ''}">${ringSvg(S.players[c.p].bs, lit(c.p) ? LIT : DIM, !S.over && c.p === S.cur)}${c.s ? `<i class="sd ${opt.constel && starsLinked(c.p, [x, y]) > 1 ? 'on' : ''}">★</i>` : ''}</div>`;
     }
     if (S.over) continue;
     let cls = '';
