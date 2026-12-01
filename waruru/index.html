@@ -846,6 +846,10 @@
   .rank .score { font-size: 18px; }
   .acts { display: flex; gap: 10px; flex-wrap: wrap; }
   .acts .btn { flex: 1; }
+  /* 결과 창 버튼: '같은 설정으로 다시'는 윗줄 전체, 나머지 둘은 아랫줄에 나란히 (글이 두 줄로 꺾이지 않게) */
+  #result .acts { display: grid; grid-template-columns: 1fr 1fr; }
+  #result .acts .btn { white-space: nowrap; padding: 0 10px; }
+  #result .acts #btnAgain { grid-column: 1 / -1; }
 
   @media (prefers-reduced-motion: reduce) {
     .board, .dot, .bar span { transition-duration: .01s; }
@@ -2631,8 +2635,8 @@ function showResult(faller) {
     : `아무도 ${S.cards.length}가지를 다 완성하지 못했습니다. 완성한 원리 수, 그다음 점수로 순위를 정합니다.`;
   $('resRank').innerHTML = rank.map((p, i) =>
     `<div class="score ${p.fallen ? 'outp' : ''}"><span class="chip">${ringSvg(p.bs, LIT)}</span>
-     <span class="name">${p.fallen ? i + 1 : 1 + rank.filter(q => cmp(q, p) < 0).length}위 ${who(p)}${NET.on && S.players.indexOf(p) === NET.seat ? '<em class="me">(나)</em>' : ''}${p.fallen ? ' (탈락)' : ''}</span>
-     <span class="left">원리 ${Math.min(p.done.size, S.cards.length)}/${S.cards.length}${p.done.has('zodiac') ? ' (★ 별자리 포함)' : ''}</span><span class="pts">${p.score}</span></div>`).join('');
+     <span class="who"><span class="name">${p.fallen ? i + 1 : 1 + rank.filter(q => cmp(q, p) < 0).length}위 ${who(p)}${NET.on && S.players.indexOf(p) === NET.seat ? '<em class="me">나</em>' : ''}${p.fallen ? ' (탈락)' : ''}</span>
+     <span class="meta"><span class="left">원리 ${Math.min(p.done.size, S.cards.length)}/${S.cards.length}${p.done.has('zodiac') ? ' (★ 별자리 포함)' : ''}</span></span></span><span class="pts">${p.score}</span></div>`).join('');
   netResultNote();
   $('result').hidden = false;
   if (!faller) { sfx('win'); celebrate(winners.map(p => p.name).join(' · ') + ' 승리!', true); }
