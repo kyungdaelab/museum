@@ -176,7 +176,7 @@
       let best = null;
       for (let y = 0; y < S.N; y++) for (let x = 0; x < S.N; x++) {
         if (!canErase(x, y)) continue;
-        const c = S.cells[y][x]; S.cells[y][x] = null; const r = torque().risk; S.cells[y][x] = c;
+        const c = S.cells[y][x]; S.cells[y][x] = opt.shrink && c.w > 1 ? { ...c, w: c.w - 1 } : null; const r = torque().risk; S.cells[y][x] = c;
         if (r > SAFE) continue;
         const sc = S.players[c.p].done.size * 10 + ((S.adj[c.p].get(x + ',' + y) || { size: 0 }).size ? 5 : 0) + Math.random();
         if (!best || sc > best.sc) best = { sc, x, y };
@@ -206,17 +206,85 @@
   window.simulate = function (games, cfg) {
     const keep = { ...opt }, fns = { render, showToast, addLog, showResult };
     Object.assign(opt, { map: cfg.map || 'desert', pushFrom: cfg.pushFrom || 1, ai: 0,
-                         plusActs: cfg.plusActs || 0, seatDots: cfg.seatDots || [], seatErasers: cfg.seatErasers || [], seatDelay: cfg.seatDelay || [], n: cfg.n, size: cfg.size, acts: cfg.acts, goal: cfg.goal || 4, mode: 'end', attack: cfg.attack ? 'on' : 'off', finish: cfg.finish || 'round', rotate: !!cfg.rotate, delay: cfg.delay || 'auto', handicap: cfg.handicap || 'auto',
+                         plusActs: cfg.plusActs || 0, autoPick: true, fallRule: cfg.fallRule || 'out', limitK: cfg.limitK || .7, daring: cfg.daring === undefined ? null : cfg.daring, star: cfg.star || 0, constel: cfg.constel || null, capture: cfg.capture || false, shrink: !!cfg.shrink, zodAs: cfg.zodAs || 0,starGap: cfg.starGap === undefined ? null : cfg.starGap,seatDots: cfg.seatDots || [], seatErasers: cfg.seatErasers || [], seatDelay: cfg.seatDelay || [], n: cfg.n, size: cfg.size, acts: cfg.acts, goal: cfg.goal || 4, mode: 'end', attack: cfg.attack ? 'on' : 'off', finish: cfg.finish || 'round', rotate: !!cfg.rotate, delay: cfg.delay || 'auto', handicap: cfg.handicap || 'auto',
                          startMode: 'fixed', shield: cfg.shield !== false, erStart: cfg.erStart || 0, erPer: cfg.erPer || 'principle', erCost: !!cfg.erCost, hitCap: cfg.hitCap || 0 });
     window.render = window.showToast = window.addLog = window.showResult = () => {};
+    const keepML = MAX_LINE; if (cfg.maxLine) MAX_LINE = cfg.maxLine;      // (시험용) 선 하나의 최대 길이
     const recs = [];
     try {
       for (let g = 0; g < games; g++) {
         newGame();
         if (cfg.cards) S.cards = cfg.cards.map(id => PRINCIPLES.find(c => c.id === id));
-        const spent = S.players.map(() => ({})), per = []; let guard = 0, passes = 0, maxRisk = 0; erased = 0;
+        const spent = S.players.map(() => ({})), per = [], stars = S.players.map(() => 0), cons = S.players.map(() => 0), capBy = S.players.map(() => 0); let guard = 0, passes = 0, maxRisk = 0; erased = 0;
+        let zf3 = null, zf4 = null;     // (시험용) 별자리를 별 3개·4개까지 처음 이은 사람과 그때까지의 행동 수
         while (!S.over && guard++ < 600) {
-          const p = S.cur, P = S.players[p], act = choose(p, cfg.noise || 0);
+          const p = S.cur, P = S.players[p];
+          if (!zf3) { const k = S.players.findIndex(q => (q.zod || 0) >= 3); if (k >= 0) zf3 = { p: k, at: guard }; }
+          if (!zf4) { const k = S.players.findIndex(q => (q.zod || 0) >= 4); if (k >= 0) zf4 = { p: k, at: guard }; }
+          // (시험용) 일부러 판을 무너뜨리려는 사람: cfg.grief = { seat, round } → 그 바퀴부터 가장 무거운 점을 판이 가장 기우는 자리에 놓는다
+          if (cfg.grief && p === cfg.grief.seat && S.round >= cfg.grief.round) {
+            const w = [3, 2, 1].find(k => P.pieces[k]); let best = null;
+            if (w) for (let y = 0; y < S.N; y++) for (let x = 0; x < S.N; x++) {
+              if (S.cells[y][x] || blocked(x, y)) continue;
+              S.cells[y][x] = { p, w, h: 0 }; const r = torque().risk; S.cells[y][x] = null;
+              if (!best || r > best.r) best = { x, y, r };
+            }
+            if (best) { S.sel = w; S.hue = 0; placeDot(best.x, best.y); maxRisk = Math.max(maxRisk, best.r); continue; }
+            passes++; endTurn(); continue;
+          }
+          // (시험용) 별 자리를 노리는 봇: cfg.starGrab 확률로, 판이 cfg.starRisk(기본 .7) 미만으로 유지될 때만 가장 작은 점을 놓는다
+          if (cfg.starGrab && S.star && !S.starTaken && !S.cells[S.star[1]][S.star[0]] && Math.random() < cfg.starGrab) {
+            const w = [1, 2, 3].find(k => P.pieces[k]), [sx, sy] = S.star;
+            if (w && !blocked(sx, sy)) {
+              S.cells[sy][sx] = { p, w, h: 0 }; const r = torque().risk; S.cells[sy][sx] = null;
+              if (r < (cfg.starRisk || .7)) { S.sel = w; S.hue = 0; placeDot(sx, sy); stars[p]++; maxRisk = Math.max(maxRisk, r); continue; }
+            }
+          }
+          // (시험용) 별자리를 노리는 봇: cfg.starLink 확률로, 별 점을 이을 수 있는 선이 있으면 긋는다
+          if (cfg.starLink && Math.random() < cfg.starLink) { const sl = starLinkMove(p); if (sl) { const s0 = P.score; drawLine(sl.a, sl.b); cons[p] += P.score - s0 - 1; continue; } }
+          // (시험용) 파괴 위주 봇: cfg.capBot = 확률, cfg.capSeats = 자리 목록(없으면 모두)
+          //  ① 지금 선 하나로 닫으면 상대 점이 부서지는 면이 있으면 반드시 닫는다
+          //  ② 없으면 capBot 확률로, 상대 점(원리에 안 쓴 것) 하나를 내 점 3개의 삼각형으로 둘러싸는 계획 중 가장 덜 남은 것을 한 걸음 진행한다
+          if (cfg.capBot && (!cfg.capSeats || cfg.capSeats.includes(p))) {
+            const mineAt = (x, y) => { const c = at(x, y); return c && c.p === p; };
+            const foes = poly => { let k = 0; for (let y = 0; y < S.N; y++) for (let x = 0; x < S.N; x++) { const c = S.cells[y][x]; if (c && c.p !== p && !c.u && inPoly(poly, x, y)) k++; } return k; };
+            const my = []; for (let y = 0; y < S.N; y++) for (let x = 0; x < S.N; x++) if (mineAt(x, y)) my.push([x, y]);
+            let shut = null;
+            for (let i = 0; i < my.length; i++) for (let j = i + 1; j < my.length; j++) {
+              if (!canLine(p, my[i], my[j])) continue;
+              const path = pathBetween(p, my[i], my[j]); if (!path || !shapeOf(path)) continue;
+              const k = foes(path); if (k && (!shut || k > shut.k)) shut = { a: my[i], b: my[j], k };
+            }
+            const c0 = S.capN || 0;
+            if (shut) { drawLine(shut.a, shut.b); capBy[p] += (S.capN || 0) - c0; continue; }
+            if (Math.random() < cfg.capBot) {
+              let plan = null;
+              for (let ty = 0; ty < S.N; ty++) for (let tx = 0; tx < S.N; tx++) {
+                const t = S.cells[ty][tx]; if (!t || t.p === p || t.u) continue;
+                for (const [ux, uy] of [[0, 1], [0, -1], [1, 0], [-1, 0]]) {         // 밑변이 놓이는 쪽
+                  const vx = uy, vy = ux, V = [[tx + ux - vx, ty + uy - vy], [tx + ux + vx, ty + uy + vy], [tx - ux, ty - uy]];
+                  if (V.some(([x, y]) => x < 0 || y < 0 || x >= S.N || y >= S.N || (S.cells[y][x] ? !mineAt(x, y) : blocked(x, y)))) continue;
+                  if (S.cells[ty + uy][tx + ux]) continue;                           // 밑변이 지나는 칸은 비어 있어야 선을 그을 수 있다
+                  const E = [[V[0], V[1]], [V[1], V[2]], [V[2], V[0]]];
+                  const dots = V.filter(([x, y]) => !S.cells[y][x]), lines = E.filter(([a, b]) => !linked(p, a, b));
+                  if (lines.some(([a, b]) => S.lines.some(l => l.p !== p && crosses(a, b, l.a, l.b)))) continue;
+                  const need = dots.length + lines.length;
+                  if (need && (!plan || need < plan.need)) plan = { need, dots, lines };
+                }
+              }
+              if (plan) {
+                const w = [1, 2, 3].find(k => P.pieces[k]);
+                if (plan.dots.length && w) {
+                  const d = plan.dots.map(([x, y]) => { S.cells[y][x] = { p, w, h: 0 }; const r = torque().risk; S.cells[y][x] = null; return { x, y, r }; }).sort((a, b) => a.r - b.r)[0];
+                  if (d.r < .8) { S.sel = w; S.hue = Math.floor(Math.random() * 6); placeDot(d.x, d.y); continue; }
+                } else if (!plan.dots.length) {
+                  const ln = plan.lines.find(([a, b]) => canLine(p, a, b));
+                  if (ln) { drawLine(ln[0], ln[1]); capBy[p] += (S.capN || 0) - c0; continue; }
+                }
+              }
+            }
+          }
+          const act = choose(p, cfg.noise || 0);
           if (act && act.type === 'none') continue;
           if (!act) { passes++; endTurn(); continue; }
           const before = [...P.done], sig = S.lines.length + ':' + dotsLeft(P);
@@ -228,7 +296,11 @@
         }
         // 우승: 3가지를 모두 완성한 사람 중 점수가 가장 높은 사람 (같은 바퀴 마무리 규칙)
         const full = S.players.filter(q => !q.fallen && q.done.size >= S.cards.length).sort((a, b) => b.score - a.score);
-        recs.push({ cards: S.cards.map(c => c.id), winner: full.length ? S.players.indexOf(full[0]) : -1, full: full.length,
+        // 게임 규칙 그대로의 우승자(탈락 제외 → 완성한 원리 수 → 점수 → 먼저 완성): 아무도 다 완성하지 못한 판도 포함
+        const fa = q => { const k = S.fullOrder.indexOf(S.players.indexOf(q)); return k < 0 ? 99 : k; };
+        const rk = S.players.filter(q => !q.fallen).sort((a, b) => (b.done.size - a.done.size) || (b.score - a.score) || fa(a) - fa(b));
+        recs.push({ zodUsed: S.players.map(q => q.done.has('zodiac')), zf3, zf4, zod: S.players.map(q => q.zod || 0), starDots: S.players.map((q, i) => S.cells.flat().filter(c => c && c.p === i && c.s).length), stars, cons, capBy, caps: S.capN || 0, win2: rk.length ? S.players.indexOf(rk[0]) : -1, fallen: S.players.map((q, i) => q.fallen ? i : -1).filter(i => i >= 0), guard,
+                    cards: S.cards.map(c => c.id), winner: full.length ? S.players.indexOf(full[0]) : -1, full: full.length,
                     // 동점: 공격 규칙을 켠 판은 먼저 완성한 사람, 끈 판은 공동 우승 (게임 규칙과 같게)
                     winners: (w => S.attack ? [w.sort((a, b) => S.fullOrder.indexOf(a) - S.fullOrder.indexOf(b))[0]] : w)(full.filter(q => q.score === full[0].score).map(q => S.players.indexOf(q))),
                     gap: full.length > 1 ? full[0].score - full[1].score : null, fall: S.players.some(q => q.fallen),
@@ -236,7 +308,7 @@
                     fullOrder: S.fullOrder.filter(i => !S.players[i].fallen), scores: S.players.map(q => q.score),
                     used: S.players.map(q => q.pieces).map((pc, i) => 0), dotsLeft: S.players.map(dotsLeft) });
       }
-    } finally { Object.assign(opt, keep); Object.assign(window, fns); newGame(); }
+    } finally { MAX_LINE = keepML; Object.assign(opt, keep); Object.assign(window, fns); newGame(); }
     return recs;
   };
 
