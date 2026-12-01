@@ -2839,7 +2839,7 @@ function render(hitCards = []) {
   // 우승 조건과 별 설명 (점수판 위, 기본 점수 표)
   const zn = zodNeed();
   $('goalLine').innerHTML = S.tut ? '' : `<b>우승</b> 조형 원리 <b>${S.cards.length}가지</b>를 먼저 모두 완성한 사람.`
-    + (zn ? ` <span class="gs">★</span> 별 점 ${zn}개를 이어 별자리를 완성하면 <b>원리 하나로 칩니다.</b>` : '') + ` 판을 떨어뜨리면 탈락.`;
+    + (zn ? `<br><span class="gs">★</span> 별 점 ${zn}개를 이어 별자리를 완성하면 <b>원리 하나로 칩니다.</b>` : '') + `<br>판을 떨어뜨리면 탈락.`;   // 문장마다 줄을 바꾼다 (★이 윗줄 끝에 붙지 않게)
   $('starHelp').innerHTML = opt.star ? `판 바깥쪽에 가끔 뜨는 별 자리에 점을 놓는다 · <em>+${opt.star}</em>` : '이번 판에는 별이 뜨지 않는다';
   $('zodHelp').innerHTML = opt.constel ? `내 별 점 2개를 선으로 잇는다 · <em>+${opt.constel.two}</em> · 하나 더 이을 때마다 <em>+${opt.constel.more}</em>` + (zn ? ` · ${zn}개면 원리 하나` : '') : '—';
   // 점수판
