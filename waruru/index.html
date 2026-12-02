@@ -252,6 +252,11 @@
   .score .pts { font-weight: 800; font-size: 20px; min-width: 40px; text-align: right; font-variant-numeric: tabular-nums; }
   .score.now { margin: 0 -10px; padding: 7px 10px; background: #f3f1ec; border-radius: 10px; }
   .score.outp { opacity: .45; }
+  /* 점 말풍선: 커서를 올린 점의 색·크기·주인 */
+  #dotTip { position: fixed; z-index: 30; pointer-events: none; display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-radius: 12px; background: var(--panel); color: var(--ink); border: 2px solid var(--ink); box-shadow: 0 4px 0 rgba(0,0,0,.25); font-size: 15px; line-height: 1.3; white-space: nowrap; }
+  #dotTip[hidden] { display: none; }
+  #dotTip i { flex: none; border-radius: 50%; border: 2px solid var(--ink); }
+  #dotTip span { display: grid; } #dotTip b { font-weight: 800; } #dotTip small { font-size: 12px; color: var(--sub); }
   /* 우승 조건: 점수판 맨 위에 늘 보이는 한 묶음 */
   .goal { margin: 0 0 6px; padding: 8px 10px; border-radius: 10px; background: color-mix(in srgb, var(--ink) 7%, transparent); font-size: 13px; line-height: 1.55; color: var(--ink) !important; word-break: keep-all; }
   .goal b { font-weight: 800; }
@@ -898,9 +903,11 @@
   /* ── 컴퓨터 한 화면 맞춤 ── 판 옆(오른쪽)에 색상환·크기·차례 넘기기·기울기를 세로로 세워서, 머리말부터 판 아래까지 스크롤 없이 한 화면에 들어오게 한다.
      --W: 판 너비 = 남는 가로 폭과 (화면 높이 − 위쪽 줄들 292px) ÷ 1.1 가운데 작은 쪽. 오른쪽의 점수·원리 창은 화면에 붙어 있고 그 안에서만 스크롤된다 */
   @media (min-width: 921px) {
-    :root { --ctl: 232px; --W: clamp(300px, min(calc(min(100vw, 1280px) - 440px - var(--ctl)), calc((100vh - 292px) / 1.1)), 640px); }
-    @supports (height: 100dvh) { :root { --W: clamp(300px, min(calc(min(100vw, 1280px) - 440px - var(--ctl)), calc((100dvh - 292px) / 1.1)), 640px); } }
-    header, main { max-width: 1280px; }
+    :root { --ctl: 232px; --W: clamp(300px, min(calc(min(100vw, 1760px) - 440px - var(--ctl)), calc((100vh - 204px) / 1.1)), 860px); }
+    @supports (height: 100dvh) { :root { --W: clamp(300px, min(calc(min(100vw, 1760px) - 440px - var(--ctl)), calc((100dvh - 204px) / 1.1)), 860px); } }
+    header, main { max-width: 1760px; }               /* 넓은 화면에서는 옆으로 더 넓게 쓴다 */
+    main > section > .boardbar { margin-bottom: -52px; }   /* 맵 이름과 깎기 버튼은 판 위쪽 빈 곳에 겹쳐 놓아 판 자리를 번다 */
+    main > section > .artcap { margin-top: -22px; }
     header, [data-theme] header { padding-top: 8px; padding-bottom: 8px; }
     main { padding-bottom: 8px; }
     main > section { display: grid; grid-template-columns: minmax(0, 1fr) var(--ctl); column-gap: 16px; align-items: start;
@@ -922,6 +929,18 @@
     #picker .wheel { width: min(100%, clamp(120px, calc(100vh - 500px), 190px)); }
     #picker .size { min-height: 32px; } #picker #btnPass { min-height: 40px; }
     #picker.picker { gap: 7px; } .controls { gap: 8px; }
+  }
+  /* ── 휴대폰 비율 다듬기 ──
+     길쭉한 휴대폰(판이 화면 폭에 막혀 아래가 남는 경우): 남는 높이만큼 색상환을 키운다(화면 폭의 64%, 290px까지).
+     낮은 휴대폰(높이 700px 아래): 안내 글을 한 줄로 줄이고 색상환을 조금 줄여 판에 자리를 더 준다 */
+  @media (max-width: 600px) {
+    :root { --wheel: clamp(150px, max(24vh, calc(100vh - var(--fix) - 92vw * 1.04 - 8px)), min(64vw, 290px)); }
+    @supports (height: 100dvh) { :root { --wheel: clamp(150px, max(24dvh, calc(100dvh - var(--fix) - 92vw * 1.04 - 8px)), min(64vw, 290px)); } }
+  }
+  @media (max-width: 600px) and (max-height: 700px) {
+    :root { --fix: 238px; --wheel: clamp(128px, 22vh, 230px); }
+    @supports (height: 100dvh) { :root { --wheel: clamp(128px, 22dvh, 230px); } }
+    .hint { height: 1.3em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }   /* 안내 글은 한 줄만 (넘치면 …) */
   }
 </style>
 </head>
@@ -1159,7 +1178,7 @@
           <div><dt>고르기</dt><dd><ul><li>색상환의 한 칸을 누르면 색과 크기가 함께 골라집니다.</li><li>색은 6가지이고, 큰 점일수록 색이 진합니다.</li></ul></dd></div>
           <div><dt>색 관계</dt><dd><ul><li>색상환 순서는 빨강·주황·노랑·초록·파랑·보라입니다.</li><li>이웃한 색은 <b>유사색</b>입니다.</li><li>마주 보는 색은 <b>보색</b>입니다. 빨강↔초록, 주황↔파랑, 노랑↔보라.</li></ul></dd></div>
           <div><dt>면의 색</dt><dd><ul><li>꼭짓점 점들의 색이 번져 섞입니다.</li></ul></dd></div>
-          <div><dt>누구 것?</dt><dd><ul><li>점의 고리와 선의 종류로 구분합니다. 직선·물결선·지그재그선·점선.</li><li>차례인 사람의 것만 밝게 보입니다.</li><li>차례인 사람의 점에는 가운데 <b>검은 점</b>이 있습니다.</li></ul></dd></div>
+          <div><dt>누구 것?</dt><dd><ul><li>점의 고리와 선의 종류로 구분합니다. 직선·물결선·지그재그선·점선.</li><li>차례인 사람의 것만 밝게 보입니다.</li><li>차례인 사람의 점에는 가운데 <b>검은 점</b>이 있습니다.</li><li>점에 커서를 올리거나(휴대폰은 길게 누르기) 하면 그 점의 색·크기·주인이 뜹니다.</li></ul></dd></div>
         </dl>
       </section>
       <section data-s="3" hidden>
@@ -2794,7 +2813,8 @@ function render(hitCards = []) {
     + `<div class="tiltmark" style="left:${(50 + td.ux / td.m * 49).toFixed(1)}%;top:${(50 + td.uy / td.m * 49).toFixed(1)}%;--a:${td.ang.toFixed(0)}deg;--s:${(.75 + .6 * td.r).toFixed(2)}"><svg viewBox="0 0 32 20" fill="none" stroke-linecap="round" stroke-linejoin="round">`
     + [0, 1, 2].map(i => `<g><path d="M${3 + i * 9} 3l7 7-7 7" stroke="#fff" stroke-width="5.5"/><path d="M${3 + i * 9} 3l7 7-7 7" stroke="${td.col}" stroke-width="3"/>${fxOff() ? '' : `<animate attributeName="opacity" values=".25;1;.25" dur="1s" begin="${(i * .2).toFixed(1)}s" repeatCount="indefinite"/>`}</g>`).join('') + `</svg></div>`;
   b.innerHTML = html + '<div class="cliff"></div>';
-  prApply(false);     // 판의 옆면(섬 테마에서만 보인다)
+  prApply(false);
+  { const dt = typeof document !== 'undefined' && document.getElementById('dotTip'); if (dt) dt.hidden = true; }   // 판을 다시 그리면 점 말풍선은 지운다 (점이 바뀌었을 수 있다)     // 판의 옆면(섬 테마에서만 보인다)
   keepFx.forEach(e => b.appendChild(e));
   const k = Math.min(t.risk, 1.25) * MAX_ANGLE / S.limit / Math.max(t.risk, .0001);
   b.style.transform = `rotateX(${-t.ty * k}deg) rotateY(${t.tx * k}deg)`;
@@ -3012,6 +3032,40 @@ setInterval(tick, 250);
 
 // ───────── 입력 ─────────
 $('board').addEventListener('click', e => { const b = e.target.closest('.pt'); if (b) tap(+b.dataset.x, +b.dataset.y); });
+// 점 위에 커서를 올리면 그 점의 색·크기·주인을 작은 말풍선으로 알려 준다 (마우스가 있는 기기에서만. 판을 다시 그리면 사라진다)
+const dotTip = document.createElement('div'); dotTip.id = 'dotTip'; dotTip.hidden = true; document.body.appendChild(dotTip);
+$('board').addEventListener('mousemove', e => {
+  const b = e.target.closest('.pt'), c = b && S.cells[+b.dataset.y] && S.cells[+b.dataset.y][+b.dataset.x];
+  if (!c) { dotTip.hidden = true; return; }
+  const key2 = b.dataset.x + ',' + b.dataset.y + ',' + c.w + ',' + c.h;
+  if (dotTip.dataset.k !== key2) {
+    dotTip.dataset.k = key2;
+    dotTip.innerHTML = `<i style="background:${dotColor(c)};width:${10 + c.w * 6}px;height:${10 + c.w * 6}px"></i><span><b>${HUES[c.h].name} · ${SIZE_NAME[c.w]}</b><small>무게 ${c.w} · ${nm(S.players[c.p])}의 점${c.u ? ' · 원리에 쓴 점' : ''}${c.s ? ' · 별 점' : ''}</small></span>`;
+  }
+  dotTip.hidden = false;
+  const w = dotTip.offsetWidth, h = dotTip.offsetHeight;
+  dotTip.style.left = Math.max(6, Math.min(innerWidth - w - 6, e.clientX + 16)) + 'px';
+  dotTip.style.top = Math.max(6, e.clientY - h - 14) + 'px';
+});
+$('board').addEventListener('mouseleave', () => { dotTip.hidden = true; });
+// 휴대폰: 점을 0.45초쯤 길게 누르면 같은 말풍선이 손가락 위에 뜬다. 길게 누른 것은 '누르기'로 치지 않는다(선 긋기·깎기가 잘못 되지 않게). 손을 떼고 1.6초 뒤에 사라진다
+let lpTimer = 0, lpHide = 0, lpFired = false, lpAt = null;
+$('board').addEventListener('touchstart', e => {
+  clearTimeout(lpTimer); lpFired = false;
+  const t0 = e.touches[0], b = e.target.closest('.pt'), c = b && S.cells[+b.dataset.y] && S.cells[+b.dataset.y][+b.dataset.x];
+  if (!c || e.touches.length > 1) return;
+  lpAt = [t0.clientX, t0.clientY];
+  lpTimer = setTimeout(() => {
+    lpFired = true; clearTimeout(lpHide); dotTip.dataset.k = '';
+    b.dispatchEvent(new MouseEvent('mousemove', { bubbles: true, clientX: lpAt[0] - 16 - dotTip.offsetWidth / 2, clientY: lpAt[1] - 34 }));
+    const w = dotTip.offsetWidth; dotTip.style.left = Math.max(6, Math.min(innerWidth - w - 6, lpAt[0] - w / 2)) + 'px';
+    if (navigator.vibrate) { try { navigator.vibrate(12); } catch (e2) {} }
+  }, 450);
+}, { passive: true });
+$('board').addEventListener('touchmove', e => { const t0 = e.touches[0]; if (lpAt && Math.hypot(t0.clientX - lpAt[0], t0.clientY - lpAt[1]) > 12) clearTimeout(lpTimer); }, { passive: true });
+for (const ev of ['touchend', 'touchcancel']) $('board').addEventListener(ev, () => { clearTimeout(lpTimer); if (lpFired) { clearTimeout(lpHide); lpHide = setTimeout(() => { dotTip.hidden = true; }, 1600); } }, { passive: true });
+$('board').addEventListener('click', e => { if (lpFired) { lpFired = false; e.stopPropagation(); e.preventDefault(); } }, true);   // 길게 누른 뒤의 '누르기'는 막는다
+$('board').addEventListener('contextmenu', e => { if (lpFired || e.target.closest('.pt')) e.preventDefault(); });               // 길게 눌러도 브라우저 메뉴가 뜨지 않게
 $('picker').addEventListener('click', e => {
   if (S.locked || S.over || S.players[S.cur].ai) return;
   if (e.target.closest('#btnPass')) { if (!e.target.closest('#btnPass').disabled) act({ t: 'pass' }); return; }
