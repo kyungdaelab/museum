@@ -1195,7 +1195,7 @@
       </section>
       <section data-s="3" hidden>
         <dl class="rl">
-          <div><dt>원리 인정</dt><dd><ul><li>한 번의 행동으로 원리 하나만 인정됩니다.</li><li>여러 원리의 조건을 함께 채우면 하나를 고르는 창이 뜹니다.</li><li>원리에 쓴 점에는 <b>흰 ✓와 금색 테두리</b>가 생기고, 다른 원리에 다시 쓸 수 없습니다.</li><li>완성한 원리의 점들은 그 원리다운 움직임을 보입니다.</li></ul></dd></div>
+          <div><dt>원리 인정</dt><dd><ul><li>한 번의 행동이 여러 원리의 조건을 함께 채우면 <b>모두 한꺼번에 완성됩니다.</b></li><li>원리에 쓴 점에는 <b>흰 ✓와 금색 테두리</b>가 생기고, 그 뒤에 다른 원리를 만드는 데 다시 쓸 수 없습니다.</li><li>완성한 원리의 점들은 그 원리다운 움직임을 보입니다.</li></ul></dd></div>
           <div><dt>우승</dt><dd><ul><li>공개된 원리 4가지를 모두 완성하면 우승입니다.</li><li>누군가 완성하면 그 바퀴 끝까지 두고 끝납니다.</li><li>같은 바퀴에 여럿이 완성하면 점수가 높은 사람이, 점수도 같으면 먼저 완성한 사람이 이깁니다.</li><li>3명 판에서 마지막 순서인 사람이 끝내면 첫 순서인 사람이 행동 1번을 더 합니다.</li></ul></dd></div>
           <div><dt>별자리</dt><dd><ul><li>별자리를 완성하면 원리 하나를 완성한 것으로 칩니다. ‘★ 별’에서 자세히 봅니다.</li></ul></dd></div>
           <div><dt>아무도 못 끝내면</dt><dd><ul><li>점을 다 놓았거나 정해진 바퀴가 끝나면 판이 끝납니다.</li><li>완성한 원리가 많은 사람이 이기고, 같으면 점수로 정합니다.</li></ul></dd></div>
@@ -1509,8 +1509,8 @@ const TUT = [
     done: e => e.cards.includes('repeat') },
   { t: '조형 원리 ② 조화', illus: 'analog', b: '색상환에서 이웃한 색은 자연스럽게 어울립니다. <b>빨강·주황·노랑</b>처럼 이웃한 색의 점 3개를 놓고, 선으로 이어 면을 닫아 보세요. 면은 꼭짓점 색이 섞인 색으로 칠해집니다.',
     done: e => e.cards.includes('analog') },
-  { t: '원리가 겹칠 때', illus: 'variety', b: '한 번의 행동이 원리 여러 개의 조건을 동시에 채울 때가 있습니다. 예를 들어 소·중·대 점을 이웃한 색으로 골라 면을 닫으면 <b>변화</b>와 <b>조화</b>가 함께 걸립니다. 실제 게임에서는 이럴 때 <b>어느 원리로 인정받을지 고르는 창</b>이 뜹니다. 한 번에 하나만 인정되고, 고르지 않은 원리는 새 점으로 다시 만들어야 합니다. 점수가 높은 것, 다시 만들기 어려운 것부터 고르는 것이 유리합니다. (지금은 연습이라 겹쳐도 모두 인정됩니다.)',
-    info: true },
+  { t: '원리가 겹칠 때', illus: 'variety', b: '한 번의 행동이 원리 여러 개의 조건을 함께 채우면 <b>겹친 원리가 모두 한꺼번에 완성됩니다.</b> 직접 해 봅시다. <b>소·중·대</b> 점을 <b>이웃한 색</b>(빨강·주황·노랑)으로 하나씩 놓고 선으로 이어 면을 닫으면, 크기가 모두 다른 <b>변화</b>와 색이 어울리는 <b>조화</b>가 함께 완성됩니다. 앞에서 원리에 쓴 점(흰 ✓)은 다시 쓸 수 없으니 새 점으로 만드세요.',
+    done: e => e.cards.includes('variety') && e.cards.includes('analog') },
   { t: '깎기', b: '실제 게임에서는 원리를 하나 완성할 때마다 <b>깎기</b> 1회를 얻습니다. 판 위의 깎기 버튼을 누르고 상대의 점을 누르면 그 점이 한 단계 작아집니다(대 → 중 → 소 → 사라짐). 원리에 쓴 점(흰 ✓와 금색 테두리)은 깎을 수 없고, 깎인 사람은 자기 다음 차례까지 보호됩니다. 깎아서 판이 떨어지면 깎은 사람이 탈락합니다.',
     info: true },
   { t: '★ 별과 별자리', b: '판 바깥쪽에 가끔 ★ 별 자리가 뜹니다. 거기에 점을 놓으면 +3점이고 그 점은 「별 점」이 됩니다. 내 별 점 2개를 선으로 이으면 +3점, 하나 더 이을 때마다 +5점입니다. 별 점을 3개(3명이 할 때는 4개)까지 이어 <b>별자리를 완성하면 조형 원리 하나를 완성한 것으로 칩니다.</b> 완성한 별자리의 별 점은 깎이거나 부서지지 않습니다.',
@@ -1612,7 +1612,10 @@ const opt = { n: 4, size: 11, acts: 3, goal: 4, mode: 'end', attack: 'on', finis
   // 재미 요소(2026-12): limitK = 판이 버티는 힘(작을수록 잘 기운다) / daring = 판을 더 기울이면서 이 기울기 이상으로 버티면 보너스 / star = 별 자리 보너스 점수(0이면 없음)
   zodAs: 'auto',                                     // 별자리 완성 = 원리 하나 대신: 별 점을 정해진 개수까지 이으면 원리 하나로 친다 ('auto' = 3명 판 4개·그 밖 3개, 숫자 = 그 개수, 0 = 끔)
   shrink: true,                                 // 깎기(예전 이름 지우기): 대 → 중, 중 → 소로 깎는다. 소는 깎여 사라진다 (2026-12 모의 대국으로 자리별 승률에 큰 차이 없음을 확인하고 켬. false면 예전처럼 소 점만 지운다)
-  capture: 'destroy',                             // 가두기: 면을 닫으면 그 안의 상대 점이 사라진다 (2026-12 시험해 보고 끔 — 지우기만 쓰기로 함. true로 바꾸면 다시 켜진다)
+  capture: 'destroy',
+  multi: true,                                  // 한 행동에 겹친 원리를 모두 인정한다 (2026-12-02 결정. false면 예전처럼 하나만 고른다)
+  reuse: false,                                 // (시험용) true면 원리에 쓴 점을 다른 원리에 다시 쓸 수 있다. 2026-11에 '다시 못 쓴다'로 정했고 2026-12-02 다시 견줘 봄
+                             // 가두기: 면을 닫으면 그 안의 상대 점이 사라진다 (2026-12 시험해 보고 끔 — 지우기만 쓰기로 함. true로 바꾸면 다시 켜진다)
   constel: { two: 3, more: 5 },                     // 별자리 잇기: 내 별 점 2개가 선으로 이어지면 two점, 3개째부터 하나 이어질 때마다 more점 (null이면 없음)
   limitK: .7, daring: { at: .7, pts: 2 }, star: 3, starGap: null,  // starGap: (시험용) 별을 먹은 뒤 (남은 인원 + 이 값) 차례 뒤에 다음 별. null이면 정해 둔 간격
   fallRule: 'out',                                  // 'out' = 떨어뜨린 사람만 탈락하고 계속 / 'end' = 그 자리에서 판이 끝남(예전 규칙, 비교용)
@@ -1677,7 +1680,7 @@ function newGame(tut = false, pre = null) {
   // 첫 별은 무작위로 정한 사람의 첫 차례에 뜬다 (항상 첫 순서에게 가면 그 사람이 2점쯤 앞서 2명 판 승률이 66%까지 쏠렸다)
   if (!tut) { S.starAt = Math.floor(S.rand() * n); if (!S.starAt) spawnStar(); }
   // 원리 카드 뽑기: 색 카드 1장은 꼭 넣고 나머지는 무작위
-  S.cards = (tut ? ['repeat', 'analog', 'balance'] : pre ? pre.cards : drawCards(goal)).map(id => PRINCIPLES.find(c => c.id === id));
+  S.cards = (tut ? ['repeat', 'analog', 'variety'] : pre ? pre.cards : drawCards(goal)).map(id => PRINCIPLES.find(c => c.id === id));
   $('log').innerHTML = '';
   $('result').hidden = true;
   $('board').className = 'board';
@@ -1751,7 +1754,7 @@ function captureIn(p, pts) {
   const got = [];
   for (let y = 0; y < S.N; y++) for (let x = 0; x < S.N; x++) {
     const c = S.cells[y][x];
-    if (c && c.p !== p && !c.u && !c.z && inPoly(pts, x, y)) got.push({ x, y, c });
+    if (c && c.p !== p && !c.u && !c.r && !c.z && inPoly(pts, x, y)) got.push({ x, y, c });
   }
   if (!got.length) return null;
   got.forEach(g => S.cells[g.y][g.x] = null);
@@ -1805,7 +1808,7 @@ function scoreDot(x, y, p, w, riskBefore, riskAfter) {
   const g = [{ label: `점(${SIZE_NAME[w]}·${HUES[S.cells[y][x].h].name})`, pts: w }];
   const mine = (a, b) => { const c = at(a, b); return c && c.p === p ? c : null; };
   // 원리 인정: 그 구성을 이루는 점(dots)이 모두 '아직 다른 원리에 쓰지 않은 점'이어야 한다 (튜토리얼은 제한 없음)
-  const fresh = c => c && (S.tut || !c.u);
+  const fresh = c => c && !c.u;
   const hit = (id, dots) => { const c = cardOn(id); if (c && dots.every(fresh) && !g.some(e => e.card === c)) g.push({ label: c.name, pts: c.pts, card: c, dots }); };
 
   // 강조: 내 대 점 바로 둘레에 내 소 점 4개
@@ -1878,7 +1881,7 @@ function tap(x, y) {
 const usableErasers = p => p.erasers - p.newErasers;   // 지금 쓸 수 있는 지우기 (이번 차례에 얻은 것은 제외)
 function canErase(x, y) {
   const c = S.cells[y][x];
-  if (!c || c.p === S.cur || (c.w !== 1 && !opt.shrink) || c.u || c.z) return false;
+  if (!c || c.p === S.cur || (c.w !== 1 && !opt.shrink) || c.u || c.r || c.z) return false;
   const owner = S.players[c.p];
   if (opt.hitCap && owner.hits >= opt.hitCap) return false;   // 한 사람이 한 판에 지워질 수 있는 횟수 제한
   return !(opt.shield && owner.shield);                       // 보호 중인 사람의 점은 못 지운다
@@ -2099,7 +2102,7 @@ function pushNeighbor(x, y) {
   const mine = S.cells[y][x];
   for (const [dx, dy] of DIR8) {
     const tx = x + dx, ty = y + dy, c = at(tx, ty);
-    if (!c || c.p === S.cur || c.w >= mine.w || c.u || c.z) continue;
+    if (!c || c.p === S.cur || c.w >= mine.w || c.u || c.r || c.z) continue;
     const nx = tx + dx, ny = ty + dy, inside = inb(nx, ny);
     if (inside && (S.cells[ny][nx] || blocked(nx, ny))) continue;
     detach(tx, ty); S.cells[ty][tx] = null;
@@ -2115,7 +2118,7 @@ function pushNeighbor(x, y) {
 // 앞이 막힌 점은 그대로 있고, 돌풍 때문에 판이 무너질 것 같으면 바람이 잦아든다(아무도 밀리지 않는다).
 function blowGust() {
   const [dx, dy, arrow] = S.gust, movers = [];
-  for (let y = 0; y < S.N; y++) for (let x = 0; x < S.N; x++) { const c = S.cells[y][x]; if (c && !c.u && !c.z && !hasLines(x, y)) movers.push([x, y]); }
+  for (let y = 0; y < S.N; y++) for (let x = 0; x < S.N; x++) { const c = S.cells[y][x]; if (c && !c.u && !c.r && !c.z && !hasLines(x, y)) movers.push([x, y]); }
   movers.sort((a, b) => (b[0] * dx + b[1] * dy) - (a[0] * dx + a[1] * dy));     // 바람이 가는 쪽 점부터 옮겨야 서로 막지 않는다
   const moved = [];
   for (const [x, y] of movers) {
@@ -2143,7 +2146,7 @@ function drawLine(a, b) {
   for (const [u, v] of [[a, b], [b, a]]) { const k = key(...u); if (!S.adj[p].has(k)) S.adj[p].set(k, new Set()); S.adj[p].get(k).add(key(...v)); }
   S.last = null;
   let made = null, cap = null;
-  const fresh = c => c && (S.tut || !c.u);     // 다른 원리에 쓰지 않은 점만 원리로 인정된다
+  const fresh = c => c && !c.u;     // 다른 원리에 쓰지 않은 점만 원리로 인정된다
   const hit = (id, dots) => { const c = cardOn(id); if (c && dots.every(fresh) && !g.some(x => x.card === c)) g.push({ label: c.name, pts: c.pts, card: c, dots }); };
   // 반복·점이: 같은 간격으로 한 줄에 놓인 내 점 3개가 선으로 이어졌는가 (방금 그은 선이 그 한쪽)
   for (const [u, v] of [[a, b], [b, a]]) {
@@ -2198,7 +2201,8 @@ function finish(gains, ev, pickId) {
   const P = S.players[S.cur];
   // 원리는 한 행동에 하나만, 사람마다 한 번씩만 인정한다 (튜토리얼은 연습이라 제한 없음)
   // 한 행동이 아직 완성하지 않은 원리 여러 개에 걸리면 그 사람이 하나를 고른다. 컴퓨터와 봇 대국은 점수가 높은 것을 고른다.
-  if (!S.tut) {
+  if (!S.tut && opt.multi) gains = gains.filter(g => !g.card || !P.done.has(g.card.id));   // 한 행동에 겹친 원리를 모두 인정한다 (이미 완성한 것만 뺀다)
+  else if (!S.tut) {
     const elig = gains.filter(g => g.card && !P.done.has(g.card.id));
     let keep = elig[0];
     if (elig.length > 1) {
@@ -2222,11 +2226,11 @@ function finish(gains, ev, pickId) {
                : 0;                                                                   // 'none', 'behind'는 여기서 얻지 않는다
     P.erasers += gain; if (S.delay || opt.seatDelay.includes(S.oi)) P.newErasers += gain;
   }
-  cards.forEach(g => { P.done.add(g.card.id); if (!S.tut) g.dots.forEach(d => d.u = g.card.id); });   // 쓴 점에 표시 → 다른 원리에 재사용 불가
+  cards.forEach(g => { P.done.add(g.card.id); g.dots.forEach(d => opt.reuse ? (d.r = g.card.id) : (d.u = g.card.id)); });   // opt.reuse(시험용): 표시를 r에 남겨 다른 원리에 다시 쓸 수 있게 하되, 깎기·파괴에서는 그대로 보호   // 쓴 점에 표시 → 다른 원리에 재사용 불가
   addLog(`<b>${P.name}</b> +${sum} · ${gains.map(g => g.label + (g.card ? ' 완성' : '')).join(', ')}`);
   // 소리와 연출: 점·선·면마다 다른 소리, 원리를 완성하면 크게 축하, 아슬아슬하게 버티면 한마디
   sfx(ev.type === 'dot' ? 'dot' : ev.shape ? 'face' : 'line', ev.w);
-  if (cards.length) { sfx('princ'); celebrate(`${cards[0].card.name} 완성!`); }
+  if (cards.length) { sfx('princ'); celebrate(`${cards.map(g => g.card.name).join(' · ')} 완성!${cards.length > 1 ? ` 한 번에 ${cards.length}가지` : ''}`); }
   else if (ev.zodDone) { sfx('princ'); celebrate(`${ev.zod || '별자리'} 완성! 원리 하나로 칩니다`); }
   else if (ev.constel) { sfx('princ'); celebrate(`${ev.zod || '별자리'}! 별 ${ev.constel}개`); }
   if (ev.zodDone) addLog(`<b>${P.name}</b> 별자리 완성 · 원리 하나로 칩니다 (${Math.min(P.done.size, S.cards.length)}/${S.cards.length})`);
@@ -2708,7 +2712,7 @@ if (typeof document !== 'undefined') setInterval(() => { PRT.i++; prApply(true);
 function faceSvg(fc, i) {       // 꼭짓점이 모두 같은 원리에 쓰인 면(= 그 원리를 완성한 면)은 숨 쉬듯 밝아졌다 어두워진다
   const dd = fc.pts.map(([x, y]) => S.cells[y][x]), u = dd[0] && dd[0].u;
   const s = faceSvg0(fc, i);
-  return u && !S.tut && dd.every(d => d && d.u === u && d.p === dd[0].p) ? `<g class="prf prf-${u}" data-g="${dd[0].p}:${u}">${fxOff() ? '' : '<animate attributeName="opacity" values="1;.5;1;.5;1" dur="2.2s" begin="indefinite" repeatCount="1"/>'}${s}</g>` : s;
+  return u && dd.every(d => d && d.u === u && d.p === dd[0].p) ? `<g class="prf prf-${u}" data-g="${dd[0].p}:${u}">${fxOff() ? '' : '<animate attributeName="opacity" values="1;.5;1;.5;1" dur="2.2s" begin="indefinite" repeatCount="1"/>'}${s}</g>` : s;
 }
 function faceSvg0(fc, i) {
   const pts = fc.pts.map(q => q.join(',')).join(' '), dots = fc.pts.map(([x, y]) => S.cells[y][x]);
@@ -2753,7 +2757,7 @@ function render(hitCards = []) {
   const pos = v => (v + .5) / N * 100;
   // 완성한 원리의 표시: 원리에 쓴 점들을 (사람, 원리)별로 묶어 그 원리다운 움직임을 붙인다. --i = 묶음 안 순서, --k = 두 편으로 나뉠 때의 편(0·1)
   const PRI = new Map(), prg = {};
-  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const c = S.cells[y][x]; if (c && c.u && !S.tut) (prg[c.p + ':' + c.u] = prg[c.p + ':' + c.u] || []).push({ x, y, c }); }
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const c = S.cells[y][x]; if (c && c.u) (prg[c.p + ':' + c.u] = prg[c.p + ':' + c.u] || []).push({ x, y, c }); }
   let prFlow = '';
   for (const [gk, g] of Object.entries(prg)) { const id = gk.split(':')[1];
     g.sort((a, b) => id === 'grad' ? a.c.w - b.c.w : id === 'emph' || id === 'contrast' ? b.c.w - a.c.w : (a.x - b.x) || (a.y - b.y));
@@ -2890,7 +2894,7 @@ function render(hitCards = []) {
   // 원리 카드
   $('cards').innerHTML = S.cards.map(c => cardHtml(c, hitCards.includes(c.id))).join('');
   $('badges').innerHTML = S.cards.map(c =>
-    `<button class="badge ${hitCards.includes(c.id) ? 'hit' : ''} ${P.done.has(c.id) && !S.tut ? 'done' : ''}" title="${c.how}">${illus(c.id)}<span>${c.name}<small>${P.done.has(c.id) && !S.tut ? '✓ 완성' : '아직'}</small></span></button>`).join('');
+    `<button class="badge ${hitCards.includes(c.id) ? 'hit' : ''} ${P.done.has(c.id) ? 'done' : ''}" title="${c.how}">${illus(c.id)}<span>${c.name}<small>${P.done.has(c.id) ? '✓ 완성' : '아직'}</small></span></button>`).join('');
   // 겹친 원리 고르기 창: 고를 차례인 사람의 화면에만 뜬다 (온라인 방에서 다시 들어온 뒤에도 이어서 뜬다)
   const canPick = !!S.pending && !NET.replay && (!NET.on || S.cur === NET.seat);
   if (canPick) $('pickCards').innerHTML = S.pending.ids.map(id => `<button class="pickcard" data-id="${id}">${cardHtml(cardOn(id), false)}</button>`).join('');
@@ -2951,6 +2955,7 @@ function tutGuide() {
   if (T.ok || st.info) { out.next = true; out.say = st.last ? '「게임 시작하기」를 누르세요' : '「다음」을 누르세요'; return out; }
   const inB = (x, y) => x >= 0 && y >= 0 && x < N && y < N, free = (x, y) => inB(x, y) && !S.cells[y][x] && !blocked(x, y);
   const mineAt = (x, y) => inB(x, y) && S.cells[y][x] && S.cells[y][x].p === p ? S.cells[y][x] : null;
+  const fr = (x, y) => { const c = mineAt(x, y); return c && !c.u ? c : null; };      // 아직 원리에 쓰지 않은 내 점
   const mine = []; for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (mineAt(x, y)) mine.push([x, y]);
   const has = S.players[p].pieces, same = (a, b) => a && b && a[0] === b[0] && a[1] === b[1];
   const near = k => { const a = []; for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (free(x, y)) a.push([x, y]); return a.sort((u, v) => Math.hypot(u[0] - R, u[1] - R) - Math.hypot(v[0] - R, v[1] - R)).slice(0, k); };
@@ -2967,6 +2972,8 @@ function tutGuide() {
   };
   const canEdge = (a, b) => linked(p, a, b) || (mineAt(...a) && mineAt(...b) ? canLine(p, a, b) : !between(a, b).some(q => S.cells[q[1]][q[0]]));
   const size = () => has[S.sel] ? S.sel : [1, 2, 3].find(w => has[w]) || S.sel;
+  // 안내한 자리에 점을 다 놓았을 때의 기울기 (판이 넘어가는 자리는 안내하지 않는다)
+  const riskWith = list => { list.forEach(d => S.cells[d[1]][d[0]] = { p, w: d[2], h: 0 }); const r = torque().risk; list.forEach(d => S.cells[d[1]][d[0]] = null); return r; };
   switch (st.t) {
     case '점 놓기': place(near(4), '깜빡이는 자리 중 하나를 누르세요'); break;
     case '크기와 무게':
@@ -3011,11 +3018,12 @@ function tutGuide() {
     case '조형 원리 ① 반복': {
       let best = null;
       for (const [dx, dy] of [[1, 0], [0, 1], [2, 0], [0, 2], [1, 1]]) for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
-        const cs = [[x, y], [x + dx, y + dy], [x + 2 * dx, y + 2 * dy]]; if (!cs.every(c => free(...c) || mineAt(...c))) continue;
-        const ms = cs.map(c => mineAt(...c)).filter(Boolean), ws = [...new Set(ms.map(c => c.w))]; if (ws.length > 1) continue;
-        const w = ws[0] || size(), miss = cs.filter(c => !mineAt(...c)); if (has[w] < miss.length) continue;
+        const cs = [[x, y], [x + dx, y + dy], [x + 2 * dx, y + 2 * dy]]; if (!cs.every(c => free(...c) || fr(...c))) continue;   // 원리에 이미 쓴 점(✓)은 쓰지 않는다
+        const ms = cs.map(c => fr(...c)).filter(Boolean), ws = [...new Set(ms.map(c => c.w))]; if (ws.length > 1) continue;
+        const w = ws[0] || 1, miss = cs.filter(c => !fr(...c)); if (has[w] < miss.length) continue;      // 새로 놓는 점은 가벼운 소 점으로
         if (![[cs[0], cs[1]], [cs[1], cs[2]]].every(([a, b]) => canEdge(a, b))) continue;
-        const sc = ms.length * 100 - Math.hypot(cs[1][0] - R, cs[1][1] - R) - (dx + dy);
+        const rk = riskWith(miss.map(c => [c[0], c[1], w])); if (rk >= .75) continue;
+        const sc = ms.length * 100 - Math.hypot(cs[1][0] - R, cs[1][1] - R) - (dx + dy) - rk * 40;
         if (!best || sc > best.sc) best = { cs, w, miss, sc };
       }
       if (!best) { place(near(3), '같은 크기의 점 3개를 같은 간격으로 한 줄에 놓으세요'); break; }
@@ -3024,25 +3032,31 @@ function tutGuide() {
         else place([best.miss[0]], '깜빡이는 자리에 놓으세요 (같은 간격으로 한 줄)');
       } else { const e = [[best.cs[0], best.cs[1]], [best.cs[1], best.cs[2]]].find(([a, b]) => !linked(p, a, b)); if (e) lineTo(e[0], e[1]); }
       break; }
-    case '조형 원리 ② 조화': {
-      let best = null;
+    case '조형 원리 ② 조화': case '원리가 겹칠 때': {
+      // 조화: 이웃한 색 3개로 세모 면. '원리가 겹칠 때'는 거기에 크기까지 소·중·대로 달리해 변화와 함께 완성한다. 원리에 이미 쓴 점(✓)은 쓰지 않는다
+      const both = st.t === '원리가 겹칠 때'; let best = null;
       for (const sh of [[[0, 0], [2, 0], [1, 2]], [[0, 0], [2, 0], [1, -2]], [[0, 0], [0, 2], [2, 1]], [[0, 0], [0, 2], [-2, 1]]]) for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
-        const cs = sh.map(([a, b]) => [x + a, y + b]); if (!cs.every(c => free(...c) || mineAt(...c))) continue;
+        const cs = sh.map(([a, b]) => [x + a, y + b]); if (!cs.every(c => free(...c) || fr(...c))) continue;
         const E = [[cs[0], cs[1]], [cs[1], cs[2]], [cs[2], cs[0]]]; if (!E.every(([a, b]) => canEdge(a, b))) continue;
-        const ms = cs.map(c => mineAt(...c)), hs = ms.filter(Boolean).map(c => c.h);
+        const ms = cs.map(c => fr(...c)), hs = ms.filter(Boolean).map(c => c.h);
         const s0 = [0, 1, 2, 3, 4, 5].find(s => hs.every(h => (h - s + 6) % 6 <= 2)); if (s0 === undefined) continue;
         // 빈 자리에는 그 창(이웃한 세 색) 안에서 아직 안 쓴 색을 준다 → 적어도 두 가지 색이 된다
         const left = [0, 1, 2].map(k => (s0 + k) % 6).filter(h => !hs.includes(h)), need = cs.map((c, i) => ms[i] ? null : left.length ? left.shift() : (s0 + 1) % 6);
         const fin = cs.map((c, i) => ms[i] ? ms[i].h : need[i]); if (new Set(fin).size < 2) continue;
-        const sc = hs.length * 100 - Math.hypot(cs[0][0] + 1 - R, cs[0][1] + 1 - R) - (s0 ? 5 : 0);
-        if (!best || sc > best.sc) best = { cs, E, need, sc };
+        // 크기: 겹치기 단계는 소·중·대가 하나씩. 이미 놓인 점의 크기는 서로 달라야 하고, 빈 자리에 남은 크기를 준다
+        const wsHave = ms.filter(Boolean).map(c => c.w); if (both && new Set(wsHave).size < wsHave.length) continue;
+        const wLeft = [1, 2, 3].filter(w => !wsHave.includes(w)), wNeed = cs.map((c, i) => ms[i] ? null : both ? wLeft.shift() : 1);   // 조화만 할 때는 가벼운 소 점으로
+        if (wNeed.some(w => w && !has[w])) continue;
+        const rk = riskWith(cs.map((c, i) => wNeed[i] ? [c[0], c[1], wNeed[i]] : null).filter(Boolean)); if (rk >= .75) continue;
+        const sc = hs.length * 100 - Math.hypot(cs[0][0] + 1 - R, cs[0][1] + 1 - R) - (s0 ? 5 : 0) - rk * 40;
+        if (!best || sc > best.sc) best = { cs, E, need, wNeed, sc };
       }
-      if (!best) { place(near(3), '이웃한 색(빨강·주황·노랑)의 점 3개를 세모꼴로 놓으세요'); break; }
+      if (!best) { place(near(3), both ? '소·중·대 점을 이웃한 색으로 세모꼴로 놓으세요' : '이웃한 색(빨강·주황·노랑)의 점 3개를 세모꼴로 놓으세요'); break; }
       const i = best.need.findIndex(h => h !== null);
       if (i >= 0) {
-        const hq = best.need[i], w = size();
-        if (S.hue !== hq || S.sel !== w) { out.wheel = (h, ww) => h === hq && ww === w; out.say = `색상환에서 ${HUES[hq].name} 칸을 누르세요`; }
-        else place([best.cs[i]], `깜빡이는 자리에 ${HUES[hq].name} 점을 놓으세요`);
+        const hq = best.need[i], w = best.wNeed[i];
+        if (S.hue !== hq || S.sel !== w) { out.wheel = (h, ww) => h === hq && ww === w; out.say = both ? `색상환에서 ${HUES[hq].name} · ${SIZE_NAME[w]} 칸을 누르세요` : `색상환에서 ${HUES[hq].name} 칸을 누르세요`; }
+        else place([best.cs[i]], `깜빡이는 자리에 ${HUES[hq].name}${both ? ' ' + SIZE_NAME[w] : ''} 점을 놓으세요`);
       } else { const e = best.E.find(([a, b]) => !linked(p, a, b) && (same(S.from, a) || same(S.from, b))) || best.E.find(([a, b]) => !linked(p, a, b)); if (e) lineTo(e[0], e[1]); }
       break; }
   }
