@@ -252,6 +252,17 @@
   .score .pts { font-weight: 800; font-size: 20px; min-width: 40px; text-align: right; font-variant-numeric: tabular-nums; }
   .score.now { margin: 0 -10px; padding: 7px 10px; background: #f3f1ec; border-radius: 10px; }
   .score.outp { opacity: .45; }
+  /* 튜토리얼 길잡이: 눌러야 할 곳이 분홍 테두리로 깜빡이고, 그 아래에 손가락이 까딱인다 */
+  .pt.tg { outline: 4px solid #ff2d6f; outline-offset: 1px; border-radius: 50%; animation: tgpulse .7s ease-in-out infinite alternate; z-index: 5; }
+  @keyframes tgpulse { from { outline-color: #ff2d6f; outline-offset: 1px; } to { outline-color: rgba(255, 45, 111, .25); outline-offset: 6px; } }
+  #picker .wc.tg { stroke: #ff2d6f; stroke-width: 7; animation: tgwheel .7s ease-in-out infinite alternate; }
+  @keyframes tgwheel { from { stroke: #ff2d6f; } to { stroke: #fff; } }
+  #tutNext.tg { animation: tgbtn .7s ease-in-out infinite alternate; }
+  @keyframes tgbtn { from { box-shadow: 0 0 0 0 rgba(255, 45, 111, .9); } to { box-shadow: 0 0 0 9px rgba(255, 45, 111, 0); } }
+  .tuthand { position: absolute; z-index: 15; font-size: 28px; line-height: 1; transform: translate(-50%, 0); pointer-events: none; animation: handbob .55s ease-in-out infinite alternate; filter: drop-shadow(0 2px 2px rgba(0,0,0,.45)); }
+  @keyframes handbob { from { margin-top: 0; } to { margin-top: 8px; } }
+  .tut-say { margin: 0; font-weight: 800; font-size: 15px; color: #d6245f !important; min-height: 1.4em; }
+  @media (prefers-reduced-motion: reduce) { .pt.tg, #picker .wc.tg, #tutNext.tg, .tuthand { animation: none; } }
   /* 점 말풍선: 커서를 올린 점의 색·크기·주인 */
   #dotTip { position: fixed; z-index: 30; pointer-events: none; display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-radius: 12px; background: var(--panel); color: var(--ink); border: 2px solid var(--ink); box-shadow: 0 4px 0 rgba(0,0,0,.25); font-size: 15px; line-height: 1.3; white-space: nowrap; }
   #dotTip[hidden] { display: none; }
@@ -2933,16 +2944,142 @@ function showIntro() {
   $('intro').hidden = false;
 }
 
+// ── 튜토리얼 길잡이: 지금 단계에서 눌러야 할 곳(판의 자리 · 색상환의 칸 · '다음' 버튼)을 계산한다. 화면에서는 그곳이 깜빡이고 손가락이 뜬다.
+// 돌려주는 값: cells = 눌러야 할 판의 자리들(첫 번째에 손가락), wheel = 색상환 칸 고르는 함수(h, w), next = '다음' 버튼, say = 한 줄 안내
+function tutGuide() {
+  const T = S.tut, st = TUT[T.step], N = S.N, R = S.R, p = S.cur, out = { cells: [], wheel: null, next: false, say: '' };
+  if (T.ok || st.info) { out.next = true; out.say = st.last ? '「게임 시작하기」를 누르세요' : '「다음」을 누르세요'; return out; }
+  const inB = (x, y) => x >= 0 && y >= 0 && x < N && y < N, free = (x, y) => inB(x, y) && !S.cells[y][x] && !blocked(x, y);
+  const mineAt = (x, y) => inB(x, y) && S.cells[y][x] && S.cells[y][x].p === p ? S.cells[y][x] : null;
+  const mine = []; for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (mineAt(x, y)) mine.push([x, y]);
+  const has = S.players[p].pieces, same = (a, b) => a && b && a[0] === b[0] && a[1] === b[1];
+  const near = k => { const a = []; for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (free(x, y)) a.push([x, y]); return a.sort((u, v) => Math.hypot(u[0] - R, u[1] - R) - Math.hypot(v[0] - R, v[1] - R)).slice(0, k); };
+  // 점 하나를 놓도록 안내 (휴대폰은 두 번 누르기: 미리보기가 떠 있으면 같은 자리를 한 번 더)
+  const place = (cells, say) => {
+    if (S.ghost && cells.some(c => same(c, S.ghost))) { out.cells = [S.ghost]; out.say = '같은 자리를 한 번 더 누르면 놓입니다'; return; }
+    out.cells = cells.filter(([x, y]) => free(x, y)); out.say = say;
+  };
+  // 선 하나를 긋도록 안내: 먼저 한 점, 그다음 다른 점
+  const lineTo = (a, b) => {
+    if (same(S.from, a)) { out.cells = [b]; out.say = '이제 깜빡이는 점을 누르면 선이 그어집니다'; }
+    else if (same(S.from, b)) { out.cells = [a]; out.say = '이제 깜빡이는 점을 누르면 선이 그어집니다'; }
+    else { out.cells = [a]; out.say = '깜빡이는 내 점을 먼저 누르세요'; }
+  };
+  const canEdge = (a, b) => linked(p, a, b) || (mineAt(...a) && mineAt(...b) ? canLine(p, a, b) : !between(a, b).some(q => S.cells[q[1]][q[0]]));
+  const size = () => has[S.sel] ? S.sel : [1, 2, 3].find(w => has[w]) || S.sel;
+  switch (st.t) {
+    case '점 놓기': place(near(4), '깜빡이는 자리 중 하나를 누르세요'); break;
+    case '크기와 무게':
+      if (S.sel !== 3) { out.wheel = (h, w) => w === 3 && h === S.hue; out.say = '색상환의 가장 바깥쪽 칸(대)을 누르세요'; }
+      else place([[N - 2, R], [R, N - 2], [1, R], [R, 1], [N - 2, N - 2], [1, 1]].filter(c => free(...c)).slice(0, 3), '판 가장자리의 깜빡이는 자리에 놓으세요');
+      break;
+    case '균형 잡기': {
+      const t = torque(), th = Math.hypot(t.tx, t.ty), w = size(), good = [];
+      if (th) for (const d of [3, 4, 2, 1]) for (const k of [0, 1, -1]) {       // 기우는 반대쪽으로 d칸, 옆으로 k칸
+        const x = Math.round(R - t.tx / th * d - t.ty / th * k), y = Math.round(R - t.ty / th * d + t.tx / th * k);
+        if (!free(x, y) || good.some(c => same(c, [x, y]))) continue;
+        S.cells[y][x] = { p, w, h: S.hue }; const r = torque().risk; S.cells[y][x] = null;
+        if (r < t.risk) good.push([x, y]);
+      }
+      if (good.length) place(good.slice(0, 2), '기우는 쪽의 반대편, 깜빡이는 자리에 놓으세요');
+      else place(near(3), '점을 하나 더 놓아 판을 기울인 뒤, 반대편에 놓아 보세요');
+      break; }
+    case '색 고르기':
+      if (S.hue === 0) { out.wheel = (h, w) => h !== 0 && w === size(); out.say = '색상환에서 빨강이 아닌 칸을 누르세요'; }
+      else place(near(3), '깜빡이는 자리에 놓으세요');
+      break;
+    case '선 긋기': {
+      let best = null;
+      for (let i = 0; i < mine.length; i++) for (let j = i + 1; j < mine.length; j++) if (canLine(p, mine[i], mine[j])) {
+        const d = Math.hypot(mine[i][0] - mine[j][0], mine[i][1] - mine[j][1]) - (same(S.from, mine[i]) || same(S.from, mine[j]) ? 100 : 0);
+        if (!best || d < best.d) best = { a: mine[i], b: mine[j], d };
+      }
+      if (best) lineTo(best.a, best.b); else place(near(3), '이을 점이 모자랍니다. 점을 더 놓으세요');
+      break; }
+    case '면과 형': {
+      let best = null;
+      for (let i = 0; i < mine.length; i++) for (let j = i + 1; j < mine.length; j++) for (let k = j + 1; k < mine.length; k++) {
+        const tri = [mine[i], mine[j], mine[k]]; if (orient(...tri) === 0) continue;
+        const E = [[tri[0], tri[1]], [tri[1], tri[2]], [tri[2], tri[0]]]; if (!E.every(([a, b]) => canEdge(a, b))) continue;
+        const done = E.filter(([a, b]) => linked(p, a, b)).length; if (done === 3) continue;
+        const per = E.reduce((s, [a, b]) => s + Math.hypot(a[0] - b[0], a[1] - b[1]), 0), sc = done * 100 - per;
+        if (!best || sc > best.sc) best = { E, sc };
+      }
+      if (best) { const e = best.E.find(([a, b]) => !linked(p, a, b) && (same(S.from, a) || same(S.from, b))) || best.E.find(([a, b]) => !linked(p, a, b)); lineTo(e[0], e[1]); }
+      else place(near(4), '점 세 개가 필요합니다. 한 줄이 되지 않게 점을 더 놓으세요');
+      break; }
+    case '조형 원리 ① 반복': {
+      let best = null;
+      for (const [dx, dy] of [[1, 0], [0, 1], [2, 0], [0, 2], [1, 1]]) for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+        const cs = [[x, y], [x + dx, y + dy], [x + 2 * dx, y + 2 * dy]]; if (!cs.every(c => free(...c) || mineAt(...c))) continue;
+        const ms = cs.map(c => mineAt(...c)).filter(Boolean), ws = [...new Set(ms.map(c => c.w))]; if (ws.length > 1) continue;
+        const w = ws[0] || size(), miss = cs.filter(c => !mineAt(...c)); if (has[w] < miss.length) continue;
+        if (![[cs[0], cs[1]], [cs[1], cs[2]]].every(([a, b]) => canEdge(a, b))) continue;
+        const sc = ms.length * 100 - Math.hypot(cs[1][0] - R, cs[1][1] - R) - (dx + dy);
+        if (!best || sc > best.sc) best = { cs, w, miss, sc };
+      }
+      if (!best) { place(near(3), '같은 크기의 점 3개를 같은 간격으로 한 줄에 놓으세요'); break; }
+      if (best.miss.length) {
+        if (S.sel !== best.w) { out.wheel = (h, w) => w === best.w && h === S.hue; out.say = `세 점의 크기가 같아야 합니다. 색상환에서 ${SIZE_NAME[best.w]} 칸을 누르세요`; }
+        else place([best.miss[0]], '깜빡이는 자리에 놓으세요 (같은 간격으로 한 줄)');
+      } else { const e = [[best.cs[0], best.cs[1]], [best.cs[1], best.cs[2]]].find(([a, b]) => !linked(p, a, b)); if (e) lineTo(e[0], e[1]); }
+      break; }
+    case '조형 원리 ② 조화': {
+      let best = null;
+      for (const sh of [[[0, 0], [2, 0], [1, 2]], [[0, 0], [2, 0], [1, -2]], [[0, 0], [0, 2], [2, 1]], [[0, 0], [0, 2], [-2, 1]]]) for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+        const cs = sh.map(([a, b]) => [x + a, y + b]); if (!cs.every(c => free(...c) || mineAt(...c))) continue;
+        const E = [[cs[0], cs[1]], [cs[1], cs[2]], [cs[2], cs[0]]]; if (!E.every(([a, b]) => canEdge(a, b))) continue;
+        const ms = cs.map(c => mineAt(...c)), hs = ms.filter(Boolean).map(c => c.h);
+        const s0 = [0, 1, 2, 3, 4, 5].find(s => hs.every(h => (h - s + 6) % 6 <= 2)); if (s0 === undefined) continue;
+        // 빈 자리에는 그 창(이웃한 세 색) 안에서 아직 안 쓴 색을 준다 → 적어도 두 가지 색이 된다
+        const left = [0, 1, 2].map(k => (s0 + k) % 6).filter(h => !hs.includes(h)), need = cs.map((c, i) => ms[i] ? null : left.length ? left.shift() : (s0 + 1) % 6);
+        const fin = cs.map((c, i) => ms[i] ? ms[i].h : need[i]); if (new Set(fin).size < 2) continue;
+        const sc = hs.length * 100 - Math.hypot(cs[0][0] + 1 - R, cs[0][1] + 1 - R) - (s0 ? 5 : 0);
+        if (!best || sc > best.sc) best = { cs, E, need, sc };
+      }
+      if (!best) { place(near(3), '이웃한 색(빨강·주황·노랑)의 점 3개를 세모꼴로 놓으세요'); break; }
+      const i = best.need.findIndex(h => h !== null);
+      if (i >= 0) {
+        const hq = best.need[i], w = size();
+        if (S.hue !== hq || S.sel !== w) { out.wheel = (h, ww) => h === hq && ww === w; out.say = `색상환에서 ${HUES[hq].name} 칸을 누르세요`; }
+        else place([best.cs[i]], `깜빡이는 자리에 ${HUES[hq].name} 점을 놓으세요`);
+      } else { const e = best.E.find(([a, b]) => !linked(p, a, b) && (same(S.from, a) || same(S.from, b))) || best.E.find(([a, b]) => !linked(p, a, b)); if (e) lineTo(e[0], e[1]); }
+      break; }
+  }
+  return out;
+}
+// 길잡이를 화면에 표시한다: 눌러야 할 곳에 tg 표시(깜빡임)를 붙이고, 첫 번째 자리 아래에 손가락을 띄운다
+function tutMark() {
+  if (typeof document === 'undefined') return;
+  document.querySelectorAll('.tg').forEach(e => e.classList.remove('tg'));
+  document.querySelectorAll('.tuthand').forEach(e => e.remove());
+  if (!S.tut) return;
+  let g; try { g = tutGuide(); } catch (e) { return; }
+  const firsts = [];
+  g.cells.forEach(([x, y], i) => { const e = document.querySelector(`.pt[data-x="${x}"][data-y="${y}"]`); if (e) { e.classList.add('tg'); if (!i) firsts.push(e); } });
+  if (g.wheel) { let f = null; document.querySelectorAll('#picker .wc').forEach(e => { if (g.wheel(+e.dataset.h, +e.dataset.w)) { e.classList.add('tg'); e.parentNode.insertBefore(e, e.parentNode.querySelector('.wmark')); f = f || e; } }); if (f) firsts.push(f); }
+  if (g.next) { const b = document.getElementById('tutNext'); if (b) b.classList.add('tg'); }
+  // 눌러야 할 곳이 화면 밖이면(휴대폰에서 색상환이 아래에 있을 때 등) 그곳이 보이게 한 번만 화면을 옮긴다
+  const key2 = S.tut.step + '|' + g.say, tgt = firsts[0] || (g.next && document.getElementById('tutNext'));
+  if (tgt && tutMark.key !== key2) { tutMark.key = key2; const r0 = tgt.getBoundingClientRect(); if (r0.top < 8 || r0.bottom > innerHeight - 8) { scrollTo(0, Math.max(0, r0.top + scrollY - (innerHeight - r0.height) / 2)); return tutMark(); } }   // 화면을 옮긴 뒤 손가락 자리를 다시 잡는다
+  const say = document.getElementById('tutSay'); if (say) say.textContent = g.say ? '👆 ' + g.say : '';
+  firsts.forEach(e => { const r = e.getBoundingClientRect(), h = document.createElement('div'); h.className = 'tuthand'; h.textContent = '👆';
+    h.style.left = (r.left + r.width / 2 + scrollX) + 'px'; h.style.top = (r.top + r.height * .62 + scrollY) + 'px'; document.body.appendChild(h); });
+}
+addEventListener('resize', () => { if (S && S.tut) tutMark(); });
 function renderTut() {
   const box = $('tut');
   box.hidden = !S.tut;
-  if (!S.tut) return;
+  if (!S.tut) { tutMark(); return; }
   const i = S.tut.step, st = TUT[i], ok = S.tut.ok || st.info;
   box.innerHTML =
     `<div class="tut-head"><span>튜토리얼 ${i + 1} / ${TUT.length}</span><button class="link" id="tutQuit">튜토리얼 끝내기</button></div>
      <div class="tut-body">${st.illus ? `<div class="pic">${illus(st.illus)}</div>` : ''}
        <div><h3>${st.t}${S.tut.ok ? '<em>✓ 잘했어요!</em>' : ''}</h3><p>${st.b}</p></div></div>
+     <p class="tut-say" id="tutSay"></p>
      <button class="btn ${ok ? 'primary' : ''}" id="tutNext">${st.last ? '게임 시작하기' : ok ? '다음' : '이 단계 건너뛰기'}</button>`;
+  tutMark();                                   // 눌러야 할 곳 표시 (화면 배치가 끝난 뒤 한 번 더 맞춘다)
+  if (typeof requestAnimationFrame !== 'undefined') requestAnimationFrame(tutMark);
 }
 function leaveTutorial() { newGame(); useMenuLook(); $('mode').hidden = false; }   // 연습을 마치면 '어떻게 할까요?'로 돌아간다
 
