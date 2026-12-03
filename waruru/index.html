@@ -169,18 +169,23 @@
   /* 이미 원리에 쓴 점: 가운데 흰 점 (다른 원리에 다시 쓸 수 없다) */
   /* 원리에 쓴 점: 가운데에 흰 ✓ (원리 카드의 "✓ 완성"과 같은 표시). 어떤 색 점 위에서도 보이게 어두운 테두리를 두른다 */
   /* 지금 차례인 사람의 점: 가운데에 작은 눈동자 점 (원리에 쓴 점은 아래의 ✓가 대신 들어간다) */
-  .dot.mine::after { content: ""; position: absolute; inset: 36%; border-radius: 50%; background: #1d1230; box-shadow: 0 0 0 1.5px #fff; }
+  .dot.mine::after { content: ""; position: absolute; left: 50%; top: 50%; width: clamp(3px, 30%, 7px); height: clamp(3px, 30%, 7px); transform: translate(-50%, -50%); border-radius: 50%; background: #fff; box-shadow: 0 0 0 1.2px #1d1230; }   /* 속을 흰색으로 채운 점: 양파 테두리(크기 표시)의 고리와 헷갈리지 않게 */
   /* 원리에 쓴 점: 누구 것이든 금색 테두리를 두른다 */
   .dot.used { outline: 2px solid #ffd84a; outline-offset: 1px; }
   /* 완성한 별자리의 별 점: 금색 테두리 + 별이 더 크게 빛난다 (깎이거나 부서지지 않는 점) */
   .dot.zlock { outline: 2px solid #ffd84a; outline-offset: 1px; }
   .dot.zlock .sd { font-size: 19px; right: -11px; top: -15px; filter: drop-shadow(0 0 4px #fff3a8); }
-  .dot.used::after { content: ""; position: absolute; inset: 14%; border-radius: 0; box-shadow: none; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10' fill='none' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.2 5.4L4.3 7.5L7.9 2.9' stroke='%231d1230' stroke-width='3'/%3E%3Cpath d='M2.2 5.4L4.3 7.5L7.9 2.9' stroke='%23fff' stroke-width='1.5'/%3E%3C/svg%3E") center / contain no-repeat; }
+  .dot.used::after { content: ""; position: absolute; inset: 14%; width: auto; height: auto; transform: none; border-radius: 0; box-shadow: none; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10' fill='none' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.2 5.4L4.3 7.5L7.9 2.9' stroke='%231d1230' stroke-width='3'/%3E%3Cpath d='M2.2 5.4L4.3 7.5L7.9 2.9' stroke='%23fff' stroke-width='1.5'/%3E%3C/svg%3E") center / contain no-repeat; }
   /* 선을 막고 있는 점: 빨간 테두리로 깜빡인다 */
   .dot.blk { animation: blk .25s ease-in-out 6 alternate !important; outline: 3px solid #ff2d2d; outline-offset: 3px; }
   @keyframes blk { from { outline-color: #ff2d2d; filter: none; } to { outline-color: transparent; filter: brightness(1.5); } }
   .turn .final { font-style: normal; font-size: 13px; font-weight: 700; color: #fff; background: var(--danger); border-radius: 999px; padding: 2px 10px; }
   .dot.new { animation: drop .28s cubic-bezier(.3, 1.6, .5, 1); }
+  /* 양파 테두리: 소 점은 그대로, 중 점은 소 점에 겹을 하나 두른 모습, 대 점은 겹을 둘 두른 모습. 고리 사이는 같은 간격으로 띄운다 */
+  .on2, .on3 { --hl: radial-gradient(circle at 34% 28%, rgba(255,255,255,.6), rgba(255,255,255,0) 44%), radial-gradient(circle at 64% 78%, rgba(0,0,0,.32), rgba(0,0,0,0) 62%); --lw: 1.3px; --lk: .9px; }
+  .on2, .size i.on2, [data-theme] .dot.on2 { background-image: radial-gradient(circle closest-side, transparent calc(58% - var(--lw)), rgba(255,255,255,.95) calc(58% - var(--lw)), rgba(255,255,255,.95) 58%, rgba(20,12,34,.55) 58%, rgba(20,12,34,.55) calc(58% + var(--lk)), transparent calc(58% + var(--lk))), var(--hl); }
+  .on3, .size i.on3, [data-theme] .dot.on3 { background-image: radial-gradient(circle closest-side, transparent calc(38% - var(--lw)), rgba(255,255,255,.95) calc(38% - var(--lw)), rgba(255,255,255,.95) 38%, rgba(20,12,34,.55) 38%, rgba(20,12,34,.55) calc(38% + var(--lk)), transparent calc(38% + var(--lk)), transparent calc(69% - var(--lw)), rgba(255,255,255,.95) calc(69% - var(--lw)), rgba(255,255,255,.95) 69%, rgba(20,12,34,.55) 69%, rgba(20,12,34,.55) calc(69% + var(--lk)), transparent calc(69% + var(--lk))), var(--hl); }
+  .size i.on2, .size i.on3 { --hl: none; --lw: 1px; --lk: .6px; }
   @keyframes drop { from { transform: translate(-50%, -50%) translateZ(60px) scale(.6); opacity: 0; } }
 
   /* 점 고르기 + 기울기 */
@@ -2816,7 +2821,7 @@ function render(hitCards = []) {
       // 돌풍·밀어내기로 방금 움직인 점은 원래 자리에서 미끄러져 오는 것처럼 보이게 한다 (--bx, --by: 점 너비 기준으로 한 칸)
       const bl = S.blown && S.blown.get(key(x, y)), slide = bl ? `;--bx:${(bl[0] * 100 / DOT_RATIO[c.w]).toFixed(0)}%;--by:${(bl[1] * 100 / DOT_RATIO[c.w]).toFixed(0)}%` : '';
       const pr = PRI.get(key(x, y));
-      html += `<div class="dot ${isNew ? 'new' : ''} ${bl ? 'blown' : ''} ${c.u || c.r ? 'used' : ''} ${c.z ? 'zlock' : ''} ${!S.over && c.p === S.cur ? 'mine' : ''} ${S.blink && S.blink.keys.has(key(x, y)) && performance.now() < S.blink.until ? 'blk' : ''} ${pr ? 'pr pr-' + pr.id : ''}"${pr ? ` data-g="${c.p}:${c.u || c.r}"` : ''} style="left:${pos(x)}%;top:${pos(y)}%;width:${d}%;height:${d}%;--c:${dotColor(c)}${slide}${pr ? `;--i:${pr.i};--k:${pr.k};--g:${c.w === 1 ? 1.9 : c.w === 2 ? 1.3 : 1}` : ''}">${ringSvg(S.players[c.p].bs, lit(c.p) ? LIT : DIM, !S.over && c.p === S.cur)}${c.s ? `<i class="sd ${opt.constel && starsLinked(c.p, [x, y]) > 1 ? 'on' : ''}">★</i>` : ''}</div>`;
+      html += `<div class="dot on${c.w} ${isNew ? 'new' : ''} ${bl ? 'blown' : ''} ${c.u || c.r ? 'used' : ''} ${c.z ? 'zlock' : ''} ${!S.over && c.p === S.cur ? 'mine' : ''} ${S.blink && S.blink.keys.has(key(x, y)) && performance.now() < S.blink.until ? 'blk' : ''} ${pr ? 'pr pr-' + pr.id : ''}"${pr ? ` data-g="${c.p}:${c.u || c.r}"` : ''} style="left:${pos(x)}%;top:${pos(y)}%;width:${d}%;height:${d}%;--c:${dotColor(c)}${slide}${pr ? `;--i:${pr.i};--k:${pr.k};--g:${c.w === 1 ? 1.9 : c.w === 2 ? 1.3 : 1}` : ''}">${ringSvg(S.players[c.p].bs, lit(c.p) ? LIT : DIM, !S.over && c.p === S.cur)}${c.s ? `<i class="sd ${opt.constel && starsLinked(c.p, [x, y]) > 1 ? 'on' : ''}">★</i>` : ''}</div>`;
     }
     if (S.over) continue;
     let cls = '';
@@ -2857,9 +2862,9 @@ function render(hitCards = []) {
   const sw = i => `<i class="sw" style="background:${HUES[i].tones[2]}"></i>${HUES[i].name}`;
   $('picker').innerHTML = wheel + `<div class="wnow"><b>${HUES[S.hue].name} · ${SIZE_NAME[S.sel]}</b><small>보색 ${sw(comp)}</small><small>유사색 ${sw(nb[0])} ${sw(nb[1])}</small></div>`
     + `<button class="btn" id="btnPass" ${S.over || S.tut || (NET.on && !netCanAct()) ? 'disabled' : ''}>${NET.on && S.cur !== NET.seat && netCanAct() ? '대신 넘기기' : '차례 넘기기'}</button><div class="side">`   // 차례 넘기기는 위쪽(고른 색 글 옆)에 둔다
-    + [1, 2, 3].map(w => { const px = 8 + w * 5;
+    + [1, 2, 3].map(w => { const px = [0, 14, 20, 26][w];
       return `<button class="size ${S.sel === w ? 'on' : ''}" data-w="${w}" ${P.pieces[w] && !S.over ? '' : 'disabled'}>
-        <i style="width:${px}px;height:${px}px;background:${HUES[S.hue].tones[w]}"></i><span>${SIZE_NAME[w]} <small>무게 ${w} · ${P.pieces[w]}개</small></span></button>`; }).join('') + `</div>`;
+        <i class="on${w}" style="width:${px}px;height:${px}px;background-color:${HUES[S.hue].tones[w]}"></i><span>${SIZE_NAME[w]} <small>무게 ${w} · ${P.pieces[w]}개</small></span></button>`; }).join('') + `</div>`;
   // 지우기 버튼: 판 바로 위에, 쓸 수 있을 때만 나타난다 (내 차례이고 지우기가 있을 때)
   const canErase1 = S.attack && !S.over && !P.ai && usableErasers(P) > 0 && (!NET.on || S.cur === NET.seat);
   const eb = $('btnErase');
