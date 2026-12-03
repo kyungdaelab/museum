@@ -297,6 +297,10 @@
   #introCards .princ p { font-size: 15px; }
   @media (max-width: 560px) { #introCards .princ { grid-template-columns: 1fr; } }
   .sheet.wide { width: min(640px, 100%); }
+  /* 원리 카드 하나만 볼 때: 창을 좁히고 한 장을 크게, 여러 장용 안내 글은 숨긴다 */
+  #intro.one .sheet { width: min(420px, 100%); }
+  #intro.one #introCards { display: block; }
+  #intro.one .intro-all { display: none; }
   .link { background: none; border: 0; padding: 0; min-height: 24px; color: var(--sub); font-size: 13px; font-weight: 600; text-decoration: underline; }
   /* 판 위의 원리 표식: 그림 + 이름 + 점수. 누르면 크게 보기 */
   .badges { display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: 8px; margin: 6px 0 2px; }
@@ -854,7 +858,7 @@
   .rcred p { margin: 6px 0; } .rcred ul { margin: 0; padding-left: 1.1em; display: grid; gap: 2px; }
   @media (max-width: 600px) {
     .rl > div { grid-template-columns: 1fr; gap: 4px; padding: 12px 0; }
-    .rtabs { display: grid; grid-template-columns: repeat(4, 1fr); }   /* 일곱 탭을 4 + 3 두 줄로 고르게 */
+    .rtabs { display: grid; grid-template-columns: repeat(3, 1fr); }   /* 여섯 탭을 3 + 3 두 줄로 고르게 */
     .rtabs button { padding: 0 2px; font-size: 13px; white-space: nowrap; letter-spacing: -0.03em; }
   }
   .rules b { display: inline-block; min-width: 3.2em; }
@@ -874,23 +878,23 @@
   /* ── 휴대폰 한 화면 맞춤 ── 머리말부터 색상환까지 스크롤 없이 한 화면에 들어오게, 판 크기를 화면 높이에서 거꾸로 계산한다.
      --wheel: 색상환 지름(화면 높이의 4분의 1쯤), --W: 판 너비 = (화면 높이 − 색상환 − 나머지 줄들의 높이 합) ÷ 1.04. 아주 작은 화면에서는 판이 240px 아래로 줄지 않고 대신 조금 스크롤된다 */
   @media (max-width: 600px) {
-    :root { --wheel: clamp(150px, 24vh, 230px); --fix: 254px; --W: clamp(240px, calc((100vh - var(--wheel) - var(--fix)) / 1.04), 92vw); }
-    @supports (height: 100dvh) { :root { --wheel: clamp(150px, 24dvh, 230px); --W: clamp(240px, calc((100dvh - var(--wheel) - var(--fix)) / 1.04), 92vw); } }
+    :root { --wheel: clamp(140px, 22vh, 230px); --fix: 227px; --W: clamp(240px, calc((100vh - var(--wheel) - var(--fix)) / 1.01), 94vw); }
+    @supports (height: 100dvh) { :root { --wheel: clamp(140px, 22dvh, 230px); --W: clamp(240px, calc((100dvh - var(--wheel) - var(--fix)) / 1.01), 94vw); } }
     header, [data-theme] header { padding: 4px 10px; gap: 6px; }
     header .btn, [data-theme] header .btn { min-height: 36px; }
     main { padding: 0 8px 6px; gap: 8px; }
     .turn { min-height: 28px; font-size: 15px; }
     .tword { display: none; }
     .turn:has(.final) small { display: none; }     /* 마지막 바퀴 표시가 붙으면 '남은 행동' 글자를 빼서 한 줄에 들어가게 (점 3개는 남는다) */
-    .hint { font-size: 12px; line-height: 1.25; height: 2.5em; }
+    .hint { font-size: 12px; line-height: 1.3; height: 1.3em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }   /* 안내 글은 한 줄만: 판에 자리를 더 준다 */
     .badges { margin: 2px 0 0; gap: 5px; }
     .badge { padding: 3px; font-size: 11px; }
-    .badge .illus { height: 26px; object-fit: contain; }
-    .boardbar { min-height: 24px; margin-top: 2px; }
+    .badge .illus { height: 21px; object-fit: contain; }
+    .boardbar { min-height: 18px; margin-top: 1px; }
     .mapinfo { font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 38%; }
     .mapinfo small { display: none; }
     .erasefab { position: absolute; right: 0; top: -2px; z-index: 6; }
-    .scene, [data-theme^="m-"] .scene { margin-bottom: calc(var(--W) * .06); }
+    .scene, [data-theme^="m-"] .scene { margin-bottom: calc(var(--W) * .03); }
     .artcap, section.painted .artcap:not([hidden]) { display: none; }           /* 작가·작품 이름은 규칙 화면에 있다 */
     .controls { gap: 6px; margin-top: 2px; }
     .controls .gauge { order: -1; grid-template-columns: auto 1fr; align-items: center; gap: 8px; }
@@ -905,8 +909,8 @@
     #picker .wnow small { flex-wrap: nowrap; }
     /* 별자리: 판 둘레에 자리가 없어 판 위 띠에 작은 그림으로 놓는다. 처음 생길 때만 판 위에 크게 떴다가 제자리로 줄어든다 */
     .zodiac { z-index: 6; }
-    .zodiac .zd { width: 24px; top: -27px; bottom: auto; right: auto; transform-origin: 50% 0; }
-    .zodiac .s0 { left: 40%; } .zodiac .s1 { left: 49%; } .zodiac .s2 { left: 58%; } .zodiac .s3 { left: 67%; }
+    .zodiac .zd { width: 19px; top: -20px; bottom: auto; right: auto; transform-origin: 50% 0; }   /* 별자리는 맵 이름 줄에 작게 (판 자리를 차지하지 않는다) */
+    .zodiac .s0 { left: 30%; } .zodiac .s1 { left: 37%; } .zodiac .s2 { left: 44%; } .zodiac .s3 { left: 51%; }
     .zodiac b { display: none; }
     .zodiac .zd.pop { animation: zdinm 2.2s ease-in-out 1; }
   }
@@ -946,12 +950,12 @@
      길쭉한 휴대폰(판이 화면 폭에 막혀 아래가 남는 경우): 남는 높이만큼 색상환을 키운다(화면 폭의 64%, 290px까지).
      낮은 휴대폰(높이 700px 아래): 안내 글을 한 줄로 줄이고 색상환을 조금 줄여 판에 자리를 더 준다 */
   @media (max-width: 600px) {
-    :root { --wheel: clamp(150px, max(24vh, calc(100vh - var(--fix) - 92vw * 1.04 - 8px)), min(64vw, 290px)); }
-    @supports (height: 100dvh) { :root { --wheel: clamp(150px, max(24dvh, calc(100dvh - var(--fix) - 92vw * 1.04 - 8px)), min(64vw, 290px)); } }
+    :root { --wheel: clamp(140px, max(22vh, calc(100vh - var(--fix) - 94vw * 1.01 - 8px)), min(64vw, 290px)); }
+    @supports (height: 100dvh) { :root { --wheel: clamp(140px, max(22dvh, calc(100dvh - var(--fix) - 94vw * 1.01 - 8px)), min(64vw, 290px)); } }
   }
   @media (max-width: 600px) and (max-height: 700px) {
-    :root { --fix: 238px; --wheel: clamp(128px, 22vh, 230px); }
-    @supports (height: 100dvh) { :root { --wheel: clamp(128px, 22dvh, 230px); } }
+    :root { --wheel: clamp(124px, 21vh, 230px); }
+    @supports (height: 100dvh) { :root { --wheel: clamp(124px, 21dvh, 230px); } }
     .hint { height: 1.3em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }   /* 안내 글은 한 줄만 (넘치면 …) */
   }
 </style>
@@ -1133,7 +1137,8 @@
     <ul class="fixed">
       <li>한 차례에 행동 3번 (점 놓기 또는 선 긋기)</li>
       <li>조형 원리 4가지를 모두 완성하면 우승</li>
-      <li>원리를 하나 완성할 때마다 상대의 점 1개 깎기 (대 → 중 → 소 → 사라짐)</li>
+      <li>한 번에 겹친 원리는 모두 인정 · 원리에 쓴 점도 다른 원리에 다시 쓸 수 있음</li>
+      <li>면을 닫으면 그 안의 상대 점이 부서짐 (길목에 점을 놓아 막기)</li>
       <li>판을 떨어뜨리면 그 사람만 탈락 (남은 사람끼리 계속)</li>
       <li>★ 별 자리에 점을 놓으면 +3 · 기울기 70% 이상에서 버티면 +2</li>
       <li>★ 별자리: 내 별 점 2개를 선으로 이으면 +3, 3개째부터 하나 더 이을 때마다 +5</li>
@@ -1149,8 +1154,8 @@
 <div class="overlay" id="intro" hidden>
   <div class="sheet wide">
     <div>
-      <h2>이번 판의 조형 원리</h2>
-      <p>여기 나온 원리를 모두 완성하면 우승입니다(같은 바퀴에 여럿이면 점수로). 원리마다 새 점으로 따로 만들어야 합니다. 게임 중에는 판 위의 표식을 눌러 다시 볼 수 있습니다.</p>
+      <h2 id="introTitle">이번 판의 조형 원리</h2>
+      <p class="intro-all">여기 나온 원리를 모두 완성하면 우승입니다(같은 바퀴에 여럿이면 점수로). 한 번에 겹친 원리는 모두 인정되고, 원리에 쓴 점도 다른 원리에 다시 쓸 수 있습니다. 게임 중에는 판 위의 원리 카드를 누르면 하나씩 다시 볼 수 있습니다.</p>
     </div>
     <div id="introCards"></div>
     <p id="introStart"></p>
@@ -1163,7 +1168,7 @@
   <div class="sheet rsheet">
     <div class="rhead"><h2>규칙</h2><button class="btn" id="btnRulesClose">닫기</button></div>
     <div class="rtabs" id="rtabs" role="tablist">
-      <button data-s="0" class="on">한눈에</button><button data-s="1">점·선·면</button><button data-s="2">색</button><button data-s="3">원리·우승</button><button data-s="4">깎기</button><button data-s="5">★ 별</button><button data-s="6">기울기</button>
+      <button data-s="0" class="on">한눈에</button><button data-s="1">점·선·면</button><button data-s="2">색</button><button data-s="3">원리·우승</button><button data-s="5">★ 별</button><button data-s="6">기울기</button>
     </div>
     <div class="rbody" id="rbody">
       <section data-s="0">
@@ -1172,7 +1177,7 @@
           <div><dt>한 차례</dt><dd><ul><li>행동을 <b>3번</b> 합니다.</li><li>행동은 ‘점 놓기’ 또는 ‘선 긋기’입니다.</li></ul></dd></div>
           <div><dt>점 → 선 → 면</dt><dd><ul><li>빈 자리를 누르면 <b>점</b>이 놓입니다.</li><li>내 점 두 개를 차례로 누르면 <b>선</b>이 그어집니다.</li><li>선이 닫히면 <b>면</b>이 됩니다.</li></ul></dd></div>
           <div><dt>원리</dt><dd><ul><li>판 위에 공개된 원리 카드의 조건을 점·선·면으로 만들면 완성됩니다.</li><li>카드의 작은 그림이 만드는 방법입니다.</li></ul></dd></div>
-          <div><dt>순서</dt><dd><ul><li>첫 판은 추첨으로 정합니다.</li><li>‘같은 설정으로 다시’를 누르면 다음 사람부터 시작합니다.</li><li>4명일 때 마지막 순서인 사람은 첫 차례에만 2번 합니다.</li></ul></dd></div>
+          <div><dt>순서</dt><dd><ul><li>첫 판은 추첨으로 정합니다.</li><li>‘같은 설정으로 다시’를 누르면 다음 사람부터 시작합니다.</li></ul></dd></div>
           <div><dt>제한 시간</dt><dd><ul><li>시작할 때 없음·30초·60초·90초 중에서 정합니다.</li><li>시계가 0이 되면 행동이 남아도 차례가 넘어갑니다.</li></ul></dd></div>
         </dl>
       </section>
@@ -1195,27 +1200,17 @@
       </section>
       <section data-s="3" hidden>
         <dl class="rl">
-          <div><dt>원리 인정</dt><dd><ul><li>한 번의 행동이 여러 원리의 조건을 함께 채우면 <b>모두 한꺼번에 완성됩니다.</b></li><li>원리에 쓴 점에는 <b>흰 ✓와 금색 테두리</b>가 생기고, 그 뒤에 다른 원리를 만드는 데 다시 쓸 수 없습니다.</li><li>완성한 원리의 점들은 그 원리다운 움직임을 보입니다.</li></ul></dd></div>
-          <div><dt>우승</dt><dd><ul><li>공개된 원리 4가지를 모두 완성하면 우승입니다.</li><li>누군가 완성하면 그 바퀴 끝까지 두고 끝납니다.</li><li>같은 바퀴에 여럿이 완성하면 점수가 높은 사람이, 점수도 같으면 먼저 완성한 사람이 이깁니다.</li><li>3명 판에서 마지막 순서인 사람이 끝내면 첫 순서인 사람이 행동 1번을 더 합니다.</li></ul></dd></div>
+          <div><dt>원리 인정</dt><dd><ul><li>한 번의 행동이 여러 원리의 조건을 함께 채우면 <b>모두 한꺼번에 완성됩니다.</b></li><li>원리에 쓴 점에는 <b>흰 ✓와 금색 테두리</b>가 생깁니다.</li><li>✓ 점도 <b>다른 원리를 만드는 데 다시 쓸 수 있습니다.</b> 점 하나가 여러 원리에 걸치게 놓아 보세요.</li><li>✓ 점은 상대가 면을 닫아도 부서지지 않습니다.</li><li>완성한 원리의 점들은 그 원리다운 움직임을 보입니다.</li></ul></dd></div>
+          <div><dt>우승</dt><dd><ul><li>공개된 원리 4가지를 모두 완성하면 우승입니다.</li><li>누군가 완성하면 그 바퀴 끝까지 두고 끝납니다.</li><li>같은 바퀴에 여럿이 완성하면 점수가 높은 사람이, 점수도 같으면 공동 우승입니다.</li><li>3명 판에서 마지막 순서인 사람이 끝내면 첫 순서인 사람이 행동 1번을 더 합니다.</li></ul></dd></div>
           <div><dt>별자리</dt><dd><ul><li>별자리를 완성하면 원리 하나를 완성한 것으로 칩니다. ‘★ 별’에서 자세히 봅니다.</li></ul></dd></div>
           <div><dt>아무도 못 끝내면</dt><dd><ul><li>점을 다 놓았거나 정해진 바퀴가 끝나면 판이 끝납니다.</li><li>완성한 원리가 많은 사람이 이기고, 같으면 점수로 정합니다.</li></ul></dd></div>
-        </dl>
-      </section>
-      <section data-s="4" hidden>
-        <p class="rlead">상대의 점을 한 단계씩 작게 만드는 공격입니다. <b>대 → 중 → 소 → 사라짐.</b></p>
-        <dl class="rl">
-          <div><dt>얻기</dt><dd><ul><li>원리를 하나 완성할 때마다 1회를 얻고, 바로 쓸 수 있습니다.</li><li>행동 횟수를 쓰지 않습니다.</li></ul></dd></div>
-          <div><dt>쓰기</dt><dd><ul><li>내 차례에 ‘깎기’를 누르고 상대의 점을 누릅니다.</li></ul></dd></div>
-          <div><dt>깎이면</dt><dd><ul><li>대·중 점은 한 단계 작아지고, 이어진 선과 면은 그대로 남습니다.</li><li>소 점은 사라지면서 이어진 선과 면도 함께 사라집니다. 점은 주인 손으로 돌아갑니다.</li></ul></dd></div>
-          <div><dt>못 깎는 점</dt><dd><ul><li>원리에 이미 쓴 점(✓).</li><li>완성한 별자리의 별 점.</li><li>‘보호 중’인 사람의 점. 깎인 사람은 자기 다음 차례가 올 때까지 보호됩니다.</li></ul></dd></div>
-          <div><dt>책임</dt><dd><ul><li>깎아서 판이 떨어지면 깎은 사람이 탈락합니다.</li></ul></dd></div>
         </dl>
       </section>
       <section data-s="5" hidden>
         <dl class="rl">
           <div><dt>별 자리</dt><dd><ul><li>판 바깥쪽 빈 자리에 가끔 별이 뜹니다.</li><li>거기에 점을 놓으면 <em class="rp">+3</em></li><li>바깥쪽이라 놓으면 판이 기웁니다.</li><li>누가 먹으면 몇 차례 뒤에 다른 곳에 새 별이 뜹니다.</li></ul></dd></div>
           <div><dt>별자리 잇기</dt><dd><ul><li>별 자리에 놓은 점은 작은 별이 붙은 ‘별 점’이 됩니다.</li><li>내 별 점 2개를 선으로 이으면 <em class="rp">+3</em></li><li>별 점을 하나 더 이을 때마다 <em class="rp">+5</em></li><li>내 다른 점을 거쳐 이어도 됩니다.</li><li>나중에 선이 끊겨도 받은 점수는 그대로입니다.</li></ul></dd></div>
-          <div><dt>별자리 완성</dt><dd><ul><li>별 점을 3개(3명 판은 4개)까지 이으면 마지막 별자리가 완성됩니다.</li><li><b>조형 원리 하나를 완성한 것으로 칩니다.</b> 원리 3가지와 별자리로도 우승할 수 있습니다.</li><li>한 판에 한 번만 인정됩니다.</li><li>완성에 쓴 별 점은 금색 테두리가 생기고, <b>깎이거나 부서지지 않습니다.</b></li><li>점수판의 ★ 옆 숫자가 지금까지 이은 별 수입니다.</li></ul></dd></div>
+          <div><dt>별자리 완성</dt><dd><ul><li>별 점을 3개(3명 판은 4개)까지 이으면 마지막 별자리가 완성됩니다.</li><li><b>조형 원리 하나를 완성한 것으로 칩니다.</b> 원리 3가지와 별자리로도 우승할 수 있습니다.</li><li>한 판에 한 번만 인정됩니다.</li><li>완성에 쓴 별 점은 금색 테두리가 생기고, <b>부서지지 않습니다.</b></li><li>점수판의 ★ 옆 숫자가 지금까지 이은 별 수입니다.</li></ul></dd></div>
           <div><dt>이름</dt><dd><ul><li>옛 점성술에서 열두 별자리를 불·흙·공기·물로 셋씩 나눈 데서 가져왔습니다.</li></ul></dd></div>
         </dl>
       </section>
@@ -1509,13 +1504,11 @@ const TUT = [
     done: e => e.cards.includes('repeat') },
   { t: '조형 원리 ② 조화', illus: 'analog', b: '색상환에서 이웃한 색은 자연스럽게 어울립니다. <b>빨강·주황·노랑</b>처럼 이웃한 색의 점 3개를 놓고, 선으로 이어 면을 닫아 보세요. 면은 꼭짓점 색이 섞인 색으로 칠해집니다.',
     done: e => e.cards.includes('analog') },
-  { t: '원리가 겹칠 때', illus: 'variety', b: '한 번의 행동이 원리 여러 개의 조건을 함께 채우면 <b>겹친 원리가 모두 한꺼번에 완성됩니다.</b> 직접 해 봅시다. <b>소·중·대</b> 점을 <b>이웃한 색</b>(빨강·주황·노랑)으로 하나씩 놓고 선으로 이어 면을 닫으면, 크기가 모두 다른 <b>변화</b>와 색이 어울리는 <b>조화</b>가 함께 완성됩니다. 앞에서 원리에 쓴 점(흰 ✓)은 다시 쓸 수 없으니 새 점으로 만드세요.',
+  { t: '원리가 겹칠 때', illus: 'variety', b: '한 번의 행동이 원리 여러 개의 조건을 함께 채우면 <b>겹친 원리가 모두 한꺼번에 완성됩니다.</b> 직접 해 봅시다. <b>소·중·대</b> 점을 <b>이웃한 색</b>(빨강·주황·노랑)으로 하나씩 놓고 선으로 이어 면을 닫으면, 크기가 모두 다른 <b>변화</b>와 색이 어울리는 <b>조화</b>가 함께 완성됩니다. 앞에서 원리에 쓴 점(흰 ✓)도 다시 쓸 수 있습니다.',
     done: e => e.cards.includes('variety') && e.cards.includes('analog') },
-  { t: '깎기', b: '실제 게임에서는 원리를 하나 완성할 때마다 <b>깎기</b> 1회를 얻습니다. 판 위의 깎기 버튼을 누르고 상대의 점을 누르면 그 점이 한 단계 작아집니다(대 → 중 → 소 → 사라짐). 원리에 쓴 점(흰 ✓와 금색 테두리)은 깎을 수 없고, 깎인 사람은 자기 다음 차례까지 보호됩니다. 깎아서 판이 떨어지면 깎은 사람이 탈락합니다.',
+  { t: '★ 별과 별자리', b: '판 바깥쪽에 가끔 ★ 별 자리가 뜹니다. 거기에 점을 놓으면 +3점이고 그 점은 「별 점」이 됩니다. 내 별 점 2개를 선으로 이으면 +3점, 하나 더 이을 때마다 +5점입니다. 별 점을 3개(3명이 할 때는 4개)까지 이어 <b>별자리를 완성하면 조형 원리 하나를 완성한 것으로 칩니다.</b> 완성한 별자리의 별 점은 부서지지 않습니다.',
     info: true },
-  { t: '★ 별과 별자리', b: '판 바깥쪽에 가끔 ★ 별 자리가 뜹니다. 거기에 점을 놓으면 +3점이고 그 점은 「별 점」이 됩니다. 내 별 점 2개를 선으로 이으면 +3점, 하나 더 이을 때마다 +5점입니다. 별 점을 3개(3명이 할 때는 4개)까지 이어 <b>별자리를 완성하면 조형 원리 하나를 완성한 것으로 칩니다.</b> 완성한 별자리의 별 점은 깎이거나 부서지지 않습니다.',
-    info: true },
-  { t: '준비 끝!', b: '실제 게임에서는 한 차례에 행동(점 놓기 또는 선 긋기)을 3번 하고 다음 사람에게 넘깁니다. <b>공개된 조형 원리 4가지를 먼저 모두 완성하면 우승</b>입니다(점수판 맨 위에 늘 적혀 있습니다). 판을 아슬아슬하게(70% 이상) 기울이고 버티면 +2점을 더 받고, 판을 떨어뜨리면 그 사람만 탈락하고 남은 사람끼리 계속합니다. 원리에 쓴 점은 다른 원리에 다시 쓸 수 없으니 원리마다 새 점으로 따로 만들어야 합니다. 판이 끝나면 「작품으로 남기기」로 우리가 만든 판을 그림 한 장으로 저장할 수 있습니다.',
+  { t: '준비 끝!', b: '실제 게임에서는 한 차례에 행동(점 놓기 또는 선 긋기)을 3번 하고 다음 사람에게 넘깁니다. <b>공개된 조형 원리 4가지를 먼저 모두 완성하면 우승</b>입니다(점수판 맨 위에 늘 적혀 있습니다). 판을 아슬아슬하게(70% 이상) 기울이고 버티면 +2점을 더 받고, 판을 떨어뜨리면 그 사람만 탈락하고 남은 사람끼리 계속합니다. 원리에 쓴 점(흰 ✓)은 다른 원리를 만드는 데 다시 쓸 수 있으니, 점 하나가 여러 원리에 걸치도록 놓는 것이 좋은 작전입니다. 상대를 막으려면 선이 지나갈 길목에 점을 놓거나, 면을 닫아 그 안의 상대 점을 부수세요. 판이 끝나면 「작품으로 남기기」로 우리가 만든 판을 그림 한 장으로 저장할 수 있습니다.',
     info: true, last: true },
 ];
 
@@ -1607,14 +1600,14 @@ const PRINCIPLES = [
 ];
 
 // ───────── 상태 ─────────
-const opt = { n: 4, size: 11, acts: 3, goal: 4, mode: 'end', attack: 'on', finish: 'auto', rotate: false, delay: 'auto', handicap: 'auto',
+const opt = { n: 4, size: 11, acts: 3, goal: 4, mode: 'end', attack: 'off', finish: 'auto', rotate: false, delay: 'auto', handicap: [],   // 2026-12-03 결정: 깎기 없음(attack 'off'), 순서 보정 없음(handicap []) — ✓ 점 다시 쓰기와 함께 300판씩 돌려 자리별 승률이 가장 고른 조합
   shield: true, startMode: 'random',                 // 지우기 보호막 / 시작 순서 추첨
   // 재미 요소(2026-12): limitK = 판이 버티는 힘(작을수록 잘 기운다) / daring = 판을 더 기울이면서 이 기울기 이상으로 버티면 보너스 / star = 별 자리 보너스 점수(0이면 없음)
   zodAs: 'auto',                                     // 별자리 완성 = 원리 하나 대신: 별 점을 정해진 개수까지 이으면 원리 하나로 친다 ('auto' = 3명 판 4개·그 밖 3개, 숫자 = 그 개수, 0 = 끔)
   shrink: true,                                 // 깎기(예전 이름 지우기): 대 → 중, 중 → 소로 깎는다. 소는 깎여 사라진다 (2026-12 모의 대국으로 자리별 승률에 큰 차이 없음을 확인하고 켬. false면 예전처럼 소 점만 지운다)
   capture: 'destroy',
   multi: true,                                  // 한 행동에 겹친 원리를 모두 인정한다 (2026-12-02 결정. false면 예전처럼 하나만 고른다)
-  reuse: false,                                 // (시험용) true면 원리에 쓴 점을 다른 원리에 다시 쓸 수 있다. 2026-11에 '다시 못 쓴다'로 정했고 2026-12-02 다시 견줘 봄
+  reuse: true,                                  // (시험용) true면 원리에 쓴 점을 다른 원리에 다시 쓸 수 있다. 2026-11에 '다시 못 쓴다'로 정했고 2026-12-02 다시 견줘 봄
                              // 가두기: 면을 닫으면 그 안의 상대 점이 사라진다 (2026-12 시험해 보고 끔 — 지우기만 쓰기로 함. true로 바꾸면 다시 켜진다)
   constel: { two: 3, more: 5 },                     // 별자리 잇기: 내 별 점 2개가 선으로 이어지면 two점, 3개째부터 하나 이어질 때마다 more점 (null이면 없음)
   limitK: .7, daring: { at: .7, pts: 2 }, star: 3, starGap: null,  // starGap: (시험용) 별을 먹은 뒤 (남은 인원 + 이 값) 차례 뒤에 다음 별. null이면 정해 둔 간격
@@ -1675,7 +1668,7 @@ function newGame(tut = false, pre = null) {
   };
   S.acts -= S.handicap[0] || 0;
   // 순서별 보정(시험용 값, 기본은 모두 없음): 소 점 개수 더하기·빼기, 처음에 갖고 시작하는 지우기
-  if (!tut) S.order.forEach((seat, pos) => { S.players[seat].pieces[1] += opt.seatDots[pos] || 0; S.players[seat].erasers += opt.seatErasers[pos] || 0; });
+  if (!tut) S.order.forEach((seat, pos) => { S.players[seat].pieces[1] += opt.seatDots[pos] || 0; S.players[seat].erasers += opt.seatErasers[pos] || 0; S.players[seat].score += (opt.komi || [])[pos] || 0; });   // komi: 순서별로 미리 얹어 주는 점수(덤)
   if (map.gust) S.gust = GUSTS[Math.floor(S.rand() * 4)];     // 첫 돌풍 방향을 미리 정해 예보한다
   // 첫 별은 무작위로 정한 사람의 첫 차례에 뜬다 (항상 첫 순서에게 가면 그 사람이 2점쯤 앞서 2명 판 승률이 66%까지 쏠렸다)
   if (!tut) { S.starAt = Math.floor(S.rand() * n); if (!S.starAt) spawnStar(); }
@@ -1809,7 +1802,7 @@ function scoreDot(x, y, p, w, riskBefore, riskAfter) {
   const mine = (a, b) => { const c = at(a, b); return c && c.p === p ? c : null; };
   // 원리 인정: 그 구성을 이루는 점(dots)이 모두 '아직 다른 원리에 쓰지 않은 점'이어야 한다 (튜토리얼은 제한 없음)
   const fresh = c => c && !c.u;
-  const hit = (id, dots) => { const c = cardOn(id); if (c && dots.every(fresh) && !g.some(e => e.card === c)) g.push({ label: c.name, pts: c.pts, card: c, dots }); };
+  const hit = (id, dots) => { const c = cardOn(id); if (c && dots.every(fresh) && (opt.reuse !== 'one' || dots.some(d => !d.r)) && !g.some(e => e.card === c)) g.push({ label: c.name, pts: c.pts, card: c, dots }); };
 
   // 강조: 내 대 점 바로 둘레에 내 소 점 4개
   // 균형(대칭): 판 가운데를 사이에 두고 마주 보는 자리에 같은 크기의 내 점 — 2쌍
@@ -2147,7 +2140,7 @@ function drawLine(a, b) {
   S.last = null;
   let made = null, cap = null;
   const fresh = c => c && !c.u;     // 다른 원리에 쓰지 않은 점만 원리로 인정된다
-  const hit = (id, dots) => { const c = cardOn(id); if (c && dots.every(fresh) && !g.some(x => x.card === c)) g.push({ label: c.name, pts: c.pts, card: c, dots }); };
+  const hit = (id, dots) => { const c = cardOn(id); if (c && dots.every(fresh) && (opt.reuse !== 'one' || dots.some(d => !d.r)) && !g.some(x => x.card === c)) g.push({ label: c.name, pts: c.pts, card: c, dots }); };
   // 반복·점이: 같은 간격으로 한 줄에 놓인 내 점 3개가 선으로 이어졌는가 (방금 그은 선이 그 한쪽)
   for (const [u, v] of [[a, b], [b, a]]) {
     const t = [2 * v[0] - u[0], 2 * v[1] - u[1]], c = at(...t);
@@ -2486,7 +2479,7 @@ function paintArtKand(cv, title) {
     circle(px, py, r); g.fillStyle = col; g.fill(); g.lineWidth = c.w + 3; g.strokeStyle = INK; g.stroke();
     if (c.w === 3) { circle(px, py, r * .58); g.fillStyle = HUES[(c.h + 3) % 6].tones[1]; g.fill(); g.lineWidth = 3; g.stroke(); circle(px, py, r * .2); g.fillStyle = INK; g.fill(); }
     else if (c.w === 2) { circle(px, py, r * .45); g.fillStyle = HUES[(c.h + 1) % 6].tones[1]; g.fill(); g.lineWidth = 2.5; g.stroke(); }
-    if (c.u) { const a0 = R(0, 6.283); g.beginPath(); g.arc(px, py, r * 1.45, a0, a0 + 4.2); g.lineWidth = 3; g.strokeStyle = INK; g.stroke(); }
+    if (c.u || c.r) { const a0 = R(0, 6.283); g.beginPath(); g.arc(px, py, r * 1.45, a0, a0 + 4.2); g.lineWidth = 3; g.strokeStyle = INK; g.stroke(); }
   });
   g.restore();
   g.lineWidth = 3; g.strokeStyle = INK; g.strokeRect(PAD, PAD, W, W);
@@ -2710,9 +2703,9 @@ function prApply(restart) {
 }
 if (typeof document !== 'undefined') setInterval(() => { PRT.i++; prApply(true); }, 2600);
 function faceSvg(fc, i) {       // 꼭짓점이 모두 같은 원리에 쓰인 면(= 그 원리를 완성한 면)은 숨 쉬듯 밝아졌다 어두워진다
-  const dd = fc.pts.map(([x, y]) => S.cells[y][x]), u = dd[0] && dd[0].u;
+  const dd = fc.pts.map(([x, y]) => S.cells[y][x]), u = dd[0] && (dd[0].u || dd[0].r);
   const s = faceSvg0(fc, i);
-  return u && dd.every(d => d && d.u === u && d.p === dd[0].p) ? `<g class="prf prf-${u}" data-g="${dd[0].p}:${u}">${fxOff() ? '' : '<animate attributeName="opacity" values="1;.5;1;.5;1" dur="2.2s" begin="indefinite" repeatCount="1"/>'}${s}</g>` : s;
+  return u && dd.every(d => d && (d.u || d.r) === u && d.p === dd[0].p) ? `<g class="prf prf-${u}" data-g="${dd[0].p}:${u}">${fxOff() ? '' : '<animate attributeName="opacity" values="1;.5;1;.5;1" dur="2.2s" begin="indefinite" repeatCount="1"/>'}${s}</g>` : s;
 }
 function faceSvg0(fc, i) {
   const pts = fc.pts.map(q => q.join(',')).join(' '), dots = fc.pts.map(([x, y]) => S.cells[y][x]);
@@ -2748,7 +2741,7 @@ function render(hitCards = []) {
     : S.map.push ? `${S.map.name} · 밀어내기 ${S.pushed ? '이번 차례에 사용함' : '가능'}<small>내 점보다 작은 상대 점 바로 옆에 놓으면 한 칸 밀어냅니다 (대 → 중·소, 중 → 소)</small>`
     : `${S.map.name}<small>${S.map.rule}</small>`;
   $('netInfo').textContent = NET.on ? `방 ${NET.code}${NET.seat >= 0 ? ' · 나는 ' + nm(S.players[NET.seat]) : ' · 관전 중'}` : '';
-  $('hint').textContent = S.over ? '' : P.ai ? `${P.name}가 두는 중입니다…` : NET.on && S.cur !== NET.seat ? `${P.name}의 차례입니다. 잠시 기다려 주세요.` : S.erase ? '빨간 점선으로 표시된 상대의 점을 누르면 한 단계 깎입니다(대 → 중 → 소 → 사라짐). 다른 곳을 누르면 취소됩니다.'
+  $('hint').textContent = S.over ? '' : P.ai ? `${P.name}가 두는 중입니다…` : NET.on && S.cur !== NET.seat ? `${P.name}의 차례입니다. 잠시 기다려 주세요.` : S.erase ? '빨간 점선의 상대 점을 누르면 한 단계 깎입니다 · 다른 곳은 취소'
     : S.ghost ? '같은 자리를 한 번 더 누르면 놓입니다. 다른 자리를 누르면 옮겨집니다.' : f ? '점선으로 표시된 내 점을 누르면 선 긋기 · 다른 곳을 누르면 취소'
     : twoStep() ? '빈 자리를 두 번 누르면 점 놓기 · 내 점 두 개를 누르면 선 긋기' : '빈 자리를 누르면 점 놓기, 내 점 두 개를 차례로 누르면 선 긋기';
   $('round').textContent = S.tut ? '' : `${Math.min(S.round, S.maxRounds)} / ${S.maxRounds} 바퀴`;
@@ -2756,8 +2749,9 @@ function render(hitCards = []) {
   // 판: 격자·면·선은 SVG, 점과 누르는 자리는 HTML
   const pos = v => (v + .5) / N * 100;
   // 완성한 원리의 표시: 원리에 쓴 점들을 (사람, 원리)별로 묶어 그 원리다운 움직임을 붙인다. --i = 묶음 안 순서, --k = 두 편으로 나뉠 때의 편(0·1)
+  // 점의 표시: u = 다시 못 쓰는 표시(예전 규칙) / r = 다시 쓸 수 있는 표시(지금 규칙). 화면에 보여 주는 것은 같다
   const PRI = new Map(), prg = {};
-  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const c = S.cells[y][x]; if (c && c.u) (prg[c.p + ':' + c.u] = prg[c.p + ':' + c.u] || []).push({ x, y, c }); }
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const c = S.cells[y][x]; if (c && (c.u || c.r)) (prg[c.p + ':' + (c.u || c.r)] = prg[c.p + ':' + (c.u || c.r)] || []).push({ x, y, c }); }
   let prFlow = '';
   for (const [gk, g] of Object.entries(prg)) { const id = gk.split(':')[1];
     g.sort((a, b) => id === 'grad' ? a.c.w - b.c.w : id === 'emph' || id === 'contrast' ? b.c.w - a.c.w : (a.x - b.x) || (a.y - b.y));
@@ -2812,7 +2806,7 @@ function render(hitCards = []) {
       // 돌풍·밀어내기로 방금 움직인 점은 원래 자리에서 미끄러져 오는 것처럼 보이게 한다 (--bx, --by: 점 너비 기준으로 한 칸)
       const bl = S.blown && S.blown.get(key(x, y)), slide = bl ? `;--bx:${(bl[0] * 100 / DOT_RATIO[c.w]).toFixed(0)}%;--by:${(bl[1] * 100 / DOT_RATIO[c.w]).toFixed(0)}%` : '';
       const pr = PRI.get(key(x, y));
-      html += `<div class="dot ${isNew ? 'new' : ''} ${bl ? 'blown' : ''} ${c.u ? 'used' : ''} ${c.z ? 'zlock' : ''} ${!S.over && c.p === S.cur ? 'mine' : ''} ${S.blink && S.blink.keys.has(key(x, y)) && performance.now() < S.blink.until ? 'blk' : ''} ${pr ? 'pr pr-' + pr.id : ''}"${pr ? ` data-g="${c.p}:${c.u}"` : ''} style="left:${pos(x)}%;top:${pos(y)}%;width:${d}%;height:${d}%;--c:${dotColor(c)}${slide}${pr ? `;--i:${pr.i};--k:${pr.k};--g:${c.w === 1 ? 1.9 : c.w === 2 ? 1.3 : 1}` : ''}">${ringSvg(S.players[c.p].bs, lit(c.p) ? LIT : DIM, !S.over && c.p === S.cur)}${c.s ? `<i class="sd ${opt.constel && starsLinked(c.p, [x, y]) > 1 ? 'on' : ''}">★</i>` : ''}</div>`;
+      html += `<div class="dot ${isNew ? 'new' : ''} ${bl ? 'blown' : ''} ${c.u || c.r ? 'used' : ''} ${c.z ? 'zlock' : ''} ${!S.over && c.p === S.cur ? 'mine' : ''} ${S.blink && S.blink.keys.has(key(x, y)) && performance.now() < S.blink.until ? 'blk' : ''} ${pr ? 'pr pr-' + pr.id : ''}"${pr ? ` data-g="${c.p}:${c.u || c.r}"` : ''} style="left:${pos(x)}%;top:${pos(y)}%;width:${d}%;height:${d}%;--c:${dotColor(c)}${slide}${pr ? `;--i:${pr.i};--k:${pr.k};--g:${c.w === 1 ? 1.9 : c.w === 2 ? 1.3 : 1}` : ''}">${ringSvg(S.players[c.p].bs, lit(c.p) ? LIT : DIM, !S.over && c.p === S.cur)}${c.s ? `<i class="sd ${opt.constel && starsLinked(c.p, [x, y]) > 1 ? 'on' : ''}">★</i>` : ''}</div>`;
     }
     if (S.over) continue;
     let cls = '';
@@ -2941,10 +2935,14 @@ const cardHtml = (c, hit) =>
   `<div class="princ ${hit ? 'hit' : ''}"><div class="pic">${illus(c.id)}</div>
    <div><h3>${c.name}<span>+${c.pts}</span></h3><p>${c.desc}</p><p class="how">→ ${c.how}</p></div></div>`;
 
-function showIntro() {
-  $('introStart').innerHTML = S.round === 1 && S.oi === 0
+function showIntro(only) {                      // only: 원리 카드 하나만 볼 때 그 카드의 순번 (판 위의 카드를 눌렀을 때). 없으면 네 가지 모두
+  const one = typeof only === 'number' && S.cards[only];
+  $('introStart').innerHTML = !one && S.round === 1 && S.oi === 0
     ? `이번 판은 <b style="color:var(--ink)">${S.players[S.start].name}</b>부터 시작합니다. 순서: ${S.order.map(i => S.players[i].name).join(' → ')}` : '';
-  $('introCards').innerHTML = S.cards.map(c => cardHtml(c, false)).join('');
+  $('introCards').innerHTML = (one ? [one] : S.cards).map(c => cardHtml(c, false)).join('');
+  $('intro').classList.toggle('one', !!one);
+  $('introTitle').textContent = one ? '조형 원리' : '이번 판의 조형 원리';
+  $('btnIntroClose').textContent = one ? '닫기' : '확인했어요';
   $('intro').hidden = false;
 }
 
@@ -3196,7 +3194,7 @@ $('board').addEventListener('mousemove', e => {
   const key2 = b.dataset.x + ',' + b.dataset.y + ',' + c.w + ',' + c.h;
   if (dotTip.dataset.k !== key2) {
     dotTip.dataset.k = key2;
-    dotTip.innerHTML = `<i style="background:${dotColor(c)};width:${10 + c.w * 6}px;height:${10 + c.w * 6}px"></i><span><b>${HUES[c.h].name} · ${SIZE_NAME[c.w]}</b><small>무게 ${c.w} · ${nm(S.players[c.p])}의 점${c.u ? ' · 원리에 쓴 점' : ''}${c.s ? ' · 별 점' : ''}</small></span>`;
+    dotTip.innerHTML = `<i style="background:${dotColor(c)};width:${10 + c.w * 6}px;height:${10 + c.w * 6}px"></i><span><b>${HUES[c.h].name} · ${SIZE_NAME[c.w]}</b><small>무게 ${c.w} · ${nm(S.players[c.p])}의 점${c.u || c.r ? ' · 원리에 쓴 점' : ''}${c.s ? ' · 별 점' : ''}</small></span>`;
   }
   dotTip.hidden = false;
   const w = dotTip.offsetWidth, h = dotTip.offsetHeight;
@@ -3290,7 +3288,7 @@ $('btnAgain').onclick = () => {
 };
 $('btnBackMode').onclick = () => { $('setup').hidden = true; $('mode').hidden = false; };
 $('btnIntro').onclick = showIntro;
-$('badges').addEventListener('click', e => { if (e.target.closest('.badge')) showIntro(); });
+$('badges').addEventListener('click', e => { const b = e.target.closest('.badge'); if (b) showIntro([...$('badges').children].indexOf(b)); });   // 누른 원리 하나만 창으로 보여 준다
 $('btnIntroClose').onclick = () => { $('intro').hidden = true; aiSchedule(); };   // 안내를 닫아야 컴퓨터가 두기 시작한다
 $('tut').addEventListener('click', e => {
   if (!S.tut || S.locked) return;
