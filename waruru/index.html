@@ -442,6 +442,8 @@
   [data-theme="a"] .titlescreen { background: #f4ead2 radial-gradient(circle at 50% 46%, #fff8e6 0, #f4ead2 46%, #ead9b4 100%); color: var(--ink); }
   [data-theme="a"] .title-sub { color: #4a463e; } [data-theme="a"] .title-go { color: var(--ink); background: #ffd84d; }
   [data-theme="b"] .titlescreen { --tbg: #15131f; }
+  /* 만든 사람: 첫 화면 맨 아래 가운데 */
+  .title-by { position: absolute; left: 50%; bottom: max(12px, env(safe-area-inset-bottom)); transform: translateX(-50%); margin: 0; padding: 5px 14px; border-radius: 999px; background: rgba(255, 255, 255, .86); color: #1d1b18; white-space: nowrap; font-size: 13px; font-weight: 700; letter-spacing: .01em; pointer-events: none; z-index: 3; }   /* 뒤의 그림에 묻히지 않게 흰 바탕을 둔다 */
   [data-theme="a"] .title-art { color: var(--ink); }
   [data-theme="a"] .titlescreen h1 { font-weight: 900; }
   [data-theme="a"] .title-sub { color: #4a4436; font-weight: 600; }
@@ -1071,6 +1073,7 @@
   <h1 id="titleName"></h1>
   <p class="title-sub">판이 와르르 무너지기 전에, 점·선·면으로 작품을 완성하라</p>
   <p class="title-go">시작하기</p>
+  <p class="title-by">made by 경대쌤 · kyungdaelab@gmail.com</p>
 </div>
 
 <!-- 어떻게 할지 고르기: 한 기기로 / 방 만들기 / 방 참가 -->
