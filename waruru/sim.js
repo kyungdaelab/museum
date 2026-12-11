@@ -206,7 +206,7 @@
   window.simulate = function (games, cfg) {
     const keep = { ...opt }, fns = { render, showToast, addLog, showResult };
     Object.assign(opt, { map: cfg.map || 'desert', pushFrom: cfg.pushFrom || 1, ai: 0,
-                         plusActs: cfg.plusActs || 0, autoPick: true, fallRule: cfg.fallRule || 'out', limitK: cfg.limitK || .7, wobble: cfg.wobble || null, daring: cfg.daring === undefined ? null : cfg.daring, star: cfg.star || 0, constel: cfg.constel || null, capture: cfg.capture || false, reuse: cfg.reuse || false, multi: !!cfg.multi, shrink: !!cfg.shrink, zodAs: cfg.zodAs || 0,starGap: cfg.starGap === undefined ? null : cfg.starGap,seatDots: cfg.seatDots || [], komi: cfg.komi || [], seatErasers: cfg.seatErasers || [], seatDelay: cfg.seatDelay || [], n: cfg.n, size: cfg.size, acts: cfg.acts, goal: cfg.goal || 4, mode: 'end', attack: cfg.attack ? 'on' : 'off', finish: cfg.finish || 'round', rotate: !!cfg.rotate, delay: cfg.delay || 'auto', handicap: cfg.handicap || 'auto',
+                         plusActs: cfg.plusActs || 0, autoPick: true, fallRule: cfg.fallRule || 'out', limitK: cfg.limitK || .7, wobble: cfg.wobble || null, play: cfg.play || 'princ', landRounds: cfg.landRounds || 0, daring: cfg.daring === undefined ? null : cfg.daring, star: cfg.star || 0, constel: cfg.constel || null, capture: cfg.capture || false, reuse: cfg.reuse || false, multi: !!cfg.multi, shrink: !!cfg.shrink, zodAs: cfg.zodAs || 0,starGap: cfg.starGap === undefined ? null : cfg.starGap,seatDots: cfg.seatDots || [], komi: cfg.komi || [], seatErasers: cfg.seatErasers || [], seatDelay: cfg.seatDelay || [], n: cfg.n, size: cfg.size, acts: cfg.acts, goal: cfg.goal || 4, mode: 'end', attack: cfg.attack ? 'on' : 'off', finish: cfg.finish || 'round', rotate: !!cfg.rotate, delay: cfg.delay || 'auto', handicap: cfg.handicap || 'auto',
                          startMode: 'fixed', shield: cfg.shield !== false, erStart: cfg.erStart || 0, erPer: cfg.erPer || 'principle', erCost: !!cfg.erCost, hitCap: cfg.hitCap || 0 });
     window.render = window.showToast = window.addLog = window.showResult = () => {};
     const keepML = MAX_LINE; if (cfg.maxLine) MAX_LINE = cfg.maxLine;      // (시험용) 선 하나의 최대 길이
@@ -286,7 +286,7 @@
           }
           // 흔들리는 판(폭탄 돌리기): 이대로 넘기면 무너질 때는 먼저 기울기를 낮추는 점을 놓는다 (cfg.wobDull 확률로는 알아채지 못한다)
           if (wobDoom() && Math.random() >= (cfg.wobDull || 0)) { const fx = wobFix(p); if (fx) { S.sel = fx.w; S.hue = Math.floor(Math.random() * 6); placeDot(fx.x, fx.y); continue; } }
-          const act = choose(p, cfg.noise || 0);
+          const act = S.land ? landChoose(p, cfg.noise || 0) : choose(p, cfg.noise || 0);
           if (act && act.type === 'none') continue;
           if (!act) { passes++; endTurn(); continue; }
           const before = [...P.done], sig = S.lines.length + ':' + dotsLeft(P);
@@ -301,7 +301,7 @@
         // 게임 규칙 그대로의 우승자(탈락 제외 → 완성한 원리 수 → 점수 → 먼저 완성): 아무도 다 완성하지 못한 판도 포함
         const fa = q => { const k = S.fullOrder.indexOf(S.players.indexOf(q)); return k < 0 ? 99 : k; };
         const rk = S.players.filter(q => !q.fallen).sort((a, b) => (b.done.size - a.done.size) || (b.score - a.score) || fa(a) - fa(b));
-        recs.push({ boom: S.wobBoom || 0, zodUsed: S.players.map(q => q.done.has('zodiac')), zf3, zf4, zod: S.players.map(q => q.zod || 0), starDots: S.players.map((q, i) => S.cells.flat().filter(c => c && c.p === i && c.s).length), stars, cons, capBy, caps: S.capN || 0, win2: rk.length ? S.players.indexOf(rk[0]) : -1, fallen: S.players.map((q, i) => q.fallen ? i : -1).filter(i => i >= 0), guard,
+        recs.push({ boom: S.wobBoom || 0, lands: S.players.map(q => q.land || 0), faces: S.faces.length, zodUsed: S.players.map(q => q.done.has('zodiac')), zf3, zf4, zod: S.players.map(q => q.zod || 0), starDots: S.players.map((q, i) => S.cells.flat().filter(c => c && c.p === i && c.s).length), stars, cons, capBy, caps: S.capN || 0, win2: rk.length ? S.players.indexOf(rk[0]) : -1, fallen: S.players.map((q, i) => q.fallen ? i : -1).filter(i => i >= 0), guard,
                     cards: S.cards.map(c => c.id), winner: full.length ? S.players.indexOf(full[0]) : -1, full: full.length,
                     // 동점: 공격 규칙을 켠 판은 먼저 완성한 사람, 끈 판은 공동 우승 (게임 규칙과 같게)
                     winners: (w => S.attack ? [w.sort((a, b) => S.fullOrder.indexOf(a) - S.fullOrder.indexOf(b))[0]] : w)(full.filter(q => q.score === full[0].score).map(q => S.players.indexOf(q))),
