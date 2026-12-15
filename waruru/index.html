@@ -2420,7 +2420,7 @@ function scoreDot(x, y, p, w, riskBefore, riskAfter) {
 // 판을 바꾸는 행동 4가지. 한 기기 모드에서는 바로 실행하고, 온라인 방에서는 같은 방 사람들에게도 보내 모두 같은 순서로 실행한다
 function applyAction(a) {
   if (S.afterFall) S.afterFall();               // 무너지는 연출 중에 다음 행동이 도착하면(온라인) 먼저 판을 다시 세운 뒤 적용한다
-  if (a.t === 'dot') { S.sel = a.w; S.hue = a.h; placeDot(a.x, a.y); }
+  if (a.t === 'dot') { S.sel = a.w; S.hue = a.h; S.players[S.cur].pick = { h: a.h, w: a.w }; placeDot(a.x, a.y); }   // pick: 이 사람이 마지막에 쓴 색·크기 (다음 자기 차례에 되돌려 준다)
   else if (a.t === 'line') drawLine(a.a, a.b);
   else if (a.t === 'erase') eraseDot(a.x, a.y);
   else if (a.t === 'pass') { addLog(`<b>${S.players[S.cur].name}</b> 차례 넘김`); endTurn(); render(); }
@@ -2899,6 +2899,7 @@ function endTurn() {
   // (시험용) 뒤처진 사람에게 주는 방식: 차례가 왔을 때 완성한 원리가 가장 앞선 사람보다 적고 지우기가 없으면 1개
   if (S.attack && opt.erPer === 'behind' && NP.erasers < 1 && NP.done.size < Math.max(...S.players.map(q => q.done.size))) NP.erasers++;
   const pc = S.players[S.cur].pieces;
+  if (NP.pick) { S.hue = NP.pick.h; S.sel = NP.pick.w; }   // 앞사람이 쓴 색·크기가 아니라 내가 마지막에 쓰던 색·크기로 돌아온다
   if (!pc[S.sel]) S.sel = [1, 2, 3].find(k => pc[k]) || 1;
 }
 
@@ -3889,7 +3890,7 @@ $('picker').addEventListener('click', e => {
   }
   if (NET.on && S.cur !== NET.seat) return netNotMyTurn();
   if (e.target.closest('#btnErase')) { if (usableErasers(S.players[S.cur]) > 0) { S.erase = !S.erase; S.from = null; render(); } return; }
-  const wc = e.target.closest('.wc'); if (wc) { if (!wc.classList.contains('off')) { S.hue = +wc.dataset.h; S.sel = +wc.dataset.w; S.from = null; render(); } return; }   // 색상환의 한 칸: 색과 크기를 함께 고른다
+  const wc = e.target.closest('.wc'); if (wc) { if (!wc.classList.contains('off')) { S.hue = +wc.dataset.h; S.sel = +wc.dataset.w; S.from = null; const me = S.players[NET.on ? NET.seat : S.cur]; if (me && !me.ai) me.pick = { h: S.hue, w: S.sel }; render(); } return; }   // 색상환의 한 칸: 색과 크기를 함께 고른다
   const b = e.target.closest('.size'); if (b && !b.disabled) { S.sel = +b.dataset.w; S.from = null; render(); }   // 미리보기(ghost)는 남겨서 크기만 바꿔 볼 수 있게 한다
 });
 $('btnErase').addEventListener('click', () => {    // 판 위의 지우기 버튼: 누르면 지울 점 고르기, 다시 누르면 취소
