@@ -1322,6 +1322,46 @@
     .ink-pen { animation: none; stroke-dashoffset: 0; }
     #board::after { transition: none; }
   }
+  /* 내 기록: 로그인 · 별명 · 계급 · 수집 */
+  #acct { z-index: 50; }
+  #acct .sheet { max-width: 520px; }
+  .titlescreen .title-acct { right: 92px; display: inline-flex; align-items: center; gap: 6px; }
+  .rkb { display: inline-block; width: 1.25em; height: 1.25em; vertical-align: -.24em; margin-right: .22em; flex: none; }
+  .acctrow { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 8px 14px; text-align: left; border: 1px dashed var(--line); border-radius: 14px; background: var(--panel); }
+  .acctrow .rkb { width: 34px; height: 34px; margin: 0; }
+  .acctrow span { display: grid; flex: 1; min-width: 0; line-height: 1.35; }
+  .acctrow b { font-size: 16px; } .acctrow small { font-size: 13px; color: var(--sub); }
+  .acctrow i { font-style: normal; color: var(--sub); font-size: 13px; font-weight: 700; white-space: nowrap; }
+  .acct-head { display: flex; align-items: center; gap: 14px; }
+  .acct-head .rkb { width: 64px; height: 64px; margin: 0; }
+  .acct-head div { display: grid; min-width: 0; }
+  .acct-head b { font-size: 22px; letter-spacing: -.02em; } .acct-head small { color: var(--sub); font-size: 14px; font-weight: 600; }
+  .xpbar { height: 10px; border-radius: 999px; background: var(--line); overflow: hidden; }
+  .xpbar i { display: block; height: 100%; background: var(--accent, #2045d8); border-radius: inherit; }
+  .acct-nums { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; text-align: center; }
+  .acct-nums div { padding: 8px 4px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); display: grid; }
+  .acct-nums b { font-size: 20px; font-variant-numeric: tabular-nums; } .acct-nums small { font-size: 12px; color: var(--sub); }
+  .acct-h { font-size: 14px; color: var(--sub); font-weight: 700; display: flex; justify-content: space-between; margin-bottom: 8px; }
+  .stamps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .stamp { position: relative; padding: 8px 6px 6px; border: 2px solid var(--line); border-radius: 12px; background: var(--panel); text-align: center; display: grid; gap: 2px; }
+  .stamp svg { width: 100%; height: 46px; display: block; }
+  .stamp b { font-size: 13px; } .stamp small { font-size: 11px; color: var(--sub); }
+  .stamp.t0 { opacity: .45; filter: grayscale(1); border-style: dashed; }
+  .stamp.t1 { border-color: #b07a4a; } .stamp.t2 { border-color: #8d97a8; background: linear-gradient(160deg, #f4f6fa, var(--panel) 60%); }
+  .stamp.t3 { border-color: #d9a520; background: linear-gradient(160deg, #fff3c4, var(--panel) 62%); }
+  .cardsrow { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .pcard { border: 2px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--panel); text-align: center; }
+  .pcard i { display: block; aspect-ratio: 4 / 3; background-size: cover; background-position: center; }
+  .pcard b { display: block; font-size: 12px; padding: 3px 2px 0; } .pcard small { display: block; font-size: 11px; color: var(--sub); padding-bottom: 4px; }
+  .pcard.no { border-style: dashed; } .pcard.no i { filter: grayscale(1) blur(3px); opacity: .35; }
+  .toplist { display: grid; gap: 2px; font-size: 14px; }
+  .toplist div { display: flex; align-items: center; gap: 8px; padding: 4px 8px; border-radius: 8px; }
+  .toplist div.tme { background: var(--accent-soft, #e0e8ff); font-weight: 700; }
+  .toplist em { font-style: normal; width: 1.6em; color: var(--sub); font-variant-numeric: tabular-nums; } .toplist span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .toplist small { color: var(--sub); font-variant-numeric: tabular-nums; }
+  #resAcct { padding: 10px 12px; border-radius: 12px; background: var(--accent-soft, #e0e8ff); color: var(--ink); }
+  #resAcct b { font-weight: 800; }
+  @media (max-width: 480px) { .acct-nums { grid-template-columns: repeat(2, 1fr); } .cardsrow { grid-template-columns: repeat(2, 1fr); } .titlescreen .title-acct { right: 84px; } }
 </style>
 </head>
 <body>
@@ -1416,6 +1456,7 @@
 <!-- 첫 화면: 아무 곳이나 누르면 시작 화면으로 넘어간다 -->
 <div class="titlescreen" id="title" role="button" tabindex="0" aria-label="게임 시작">
   <button class="title-theme" id="btnThemeTitle">테마</button>
+  <button class="title-theme title-acct" id="btnAcctTitle">내 기록</button>
   <div class="launch-copy">
     <h1 id="titleName"></h1>
     <p class="title-sub">판이 무너지기 전에, 점·선·면으로 작품을 완성하라!</p>
@@ -1429,6 +1470,7 @@
 <div class="overlay" id="mode" hidden>
   <div class="sheet">
     <div><h2>어떻게 해 볼까요?</h2><p>컴퓨터와 한 판 두거나, 한 기기를 돌려 가며, 또는 방을 만들어 각자 기기로 함께 할 수 있어요.</p></div>
+    <button class="acctrow" id="btnAcct"></button>
     <button class="btn primary" id="btnPractice">컴퓨터와 바로 시작</button>
     <button class="btn" id="btnTut">튜토리얼로 연습하기</button>
     <button class="btn" id="btnLocal">인원·맵 직접 고르기</button>
@@ -1629,12 +1671,21 @@
   </div>
 </div>
 
+<!-- 내 기록: 구글 로그인 · 별명 · 계급 · 수집 (로그인하지 않아도 게임은 그대로 할 수 있다) -->
+<div class="overlay" id="acct" hidden>
+  <div class="sheet">
+    <div class="stack" id="acctBody"></div>
+    <button class="btn" id="btnAcctClose">닫기</button>
+  </div>
+</div>
+
 <!-- 결과 -->
 <div class="overlay" id="result" hidden>
   <div class="sheet">
     <div><h2 id="resTitle"></h2><p id="resSub"></p></div>
     <div class="rank" id="resRank"></div>
     <p class="note" id="resNet" hidden></p>
+    <p class="note" id="resAcct" hidden></p>
     <div class="acts">
       <button class="btn primary" id="btnAgain">같은 설정으로 다시</button>
       <button class="btn" id="btnSetup">설정 바꾸기</button>
@@ -3238,6 +3289,7 @@ function showResult(faller) {
      <span class="who"><span class="name">${p.fallen ? i + 1 : 1 + rank.filter(q => cmp(q, p) < 0).length}위 ${who(p)}${NET.on && S.players.indexOf(p) === NET.seat ? '<em class="me">나</em>' : ''}${p.fallen ? ' (탈락)' : ''}</span>
      <span class="meta"><span class="left">${S.land ? `땅 ${p.land || 0} + 보너스 ${p.bonus || 0}` : `원리 ${Math.min(p.done.size, S.cards.length)}/${S.cards.length}${p.done.has('zodiac') ? ' (★ 별자리 포함)' : ''}`}</span></span></span><span class="pts">${p.score}</span></div>`).join('');
   netResultNote();
+  acctResult(winners);
   $('result').hidden = false;
   if (!faller) { sfx('win'); celebrate(winners.map(p => p.name).join(' · ') + ' 승리!', true); }
 }
@@ -3756,7 +3808,7 @@ function celebrate(text, big) {
 
 // 이름 표시: 별명을 쓰는 사람은 별명 옆에 선 이름을 붙여 누가 누구인지 알 수 있게 한다
 const nm = p => p.name === p.line || !p.line ? p.name : `${p.name}(${p.line})`;                       // 글 속에서
-const who = p => p.name === p.line || !p.line ? p.name : `${p.name}<small class="ln">${p.line}</small>`;   // 점수판·차례 표시에서
+const who = p => (p.rk != null ? rankBadge(p.rk) : '') + (p.name === p.line || !p.line ? p.name : `${p.name}<small class="ln">${p.line}</small>`);   // 점수판·차례 표시에서
 
 // ── 차례 제한 시간: 한 차례(행동 3번)를 정해진 시간 안에 마쳐야 한다. 시간이 다 되면 차례가 자동으로 넘어간다
 // 온라인 방에서는 차례인 사람의 기기가 넘긴다. 그 기기가 멈춰 있으면 방장 기기가 10초 뒤에 대신 넘긴다.
@@ -3967,7 +4019,7 @@ async function netOpen(code, host) {
     .subscribe(async st => {
       if (NET.ch !== ch) return;
       if (st === 'SUBSCRIBED') {
-        await ch.track({ id: NET.id, name: NET.name, at: NET.at, host });
+        await ch.track({ id: NET.id, name: NET.name, at: NET.at, host, rk: acctRk() });
         netSend({ t: 'hello' });                 // 이미 진행 중인 판이 있으면 받아 온다
         lobbyNote(host ? '친구들에게 방 번호를 알려 주세요. 2~4명이 모이면 시작할 수 있습니다.' : '방장이 시작하기를 기다리는 중입니다.');
         if (!host) setTimeout(() => { if (NET.ch === ch && !NET.init && NET.peers.length < 2) lobbyNote('이 번호의 방에 아무도 없습니다. 번호를 다시 확인해 주세요.', true); }, 3500);
@@ -3976,7 +4028,7 @@ async function netOpen(code, host) {
 }
 function netPresence() {
   NET.peers = Object.values(NET.ch.presenceState()).map(a => a[0]).filter(Boolean)
-    .map(p => ({ ...p, name: cleanName(p.name) })).sort((a, b) => a.at - b.at || (a.id < b.id ? -1 : 1));
+    .map(p => ({ ...p, name: cleanName(p.name), rk: Number.isInteger(p.rk) && p.rk >= 0 && p.rk < RANKS.length ? p.rk : null })).sort((a, b) => a.at - b.at || (a.id < b.id ? -1 : 1));
   // 같은 번호로 먼저 방을 만든 사람이 있으면 내 방 번호를 새로 뽑는다
   if (NET.host && !NET.init && NET.peers.some(p => p.host && p.id !== NET.id && p.at < NET.at)) { netLeave(); return netOpen(newCode(), true); }
   renderLobby();
@@ -3985,7 +4037,7 @@ function netPresence() {
 function renderLobby() {
   $('peerList').innerHTML = NET.peers.map((p, i) => {
     const pl = PLAYERS[Math.min(i, 3)];
-    return `<div class="score"><span class="chip">${ringSvg(pl.bs, LIT)}</span><span class="name">${p.name || pl.name}${p.id === NET.id ? ' (나)' : ''}</span>
+    return `<div class="score"><span class="chip">${ringSvg(pl.bs, LIT)}</span><span class="name">${p.rk != null ? rankBadge(p.rk) : ''}${p.name || pl.name}${p.id === NET.id ? ' (나)' : ''}</span>
             <span class="left">${p.host ? '방장' : ''}${i >= 4 ? ' 관전' : ''}</span></div>`;
   }).join('');
   $('lobbyHost').hidden = $('btnLobbyStart').hidden = !netIsHost();
@@ -3997,7 +4049,7 @@ function netStart() {                            // 방장: 이번 판을 정해
   const init = { gid: Math.random().toString(36).slice(2, 8), n: ps.length, size: opt.size, cards: drawCards(opt.goal), play: opt.play, landLine: opt.landLine,
                  timer: opt.timer, map: opt.map, seed: 1 + Math.floor(Math.random() * 2147483646),     // 맵과, 돌풍 방향을 모두 같게 만드는 씨앗
                  start: NET.init && NET.init.n === ps.length ? (NET.init.start + 1) % ps.length : Math.floor(Math.random() * ps.length),
-                 seats: ps.map(p => p.id), names: ps.map(p => p.name) };
+                 seats: ps.map(p => p.id), names: ps.map(p => p.name), ranks: ps.map(p => p.rk == null ? -1 : p.rk) };
   netSend({ t: 'start', init });
   netBegin(init, []);
   setTimeout(() => { if (NET.init === init) netSend({ t: 'start', init }); }, 1500);   // 한 번 더 보낸다: 처음 신호를 놓친 기기도 따라오게 (이미 받은 기기는 무시)
@@ -4007,6 +4059,7 @@ function netBegin(init, log) {                   // 받은 판으로 시작한�
   ['lobby', 'result', 'intro', 'setup', 'mode'].forEach(id => $(id).hidden = true);
   NET.replay = true;
   newGame(false, init); useMapLook();
+  if (Array.isArray(init.ranks)) S.players.forEach((p, i) => { const k = init.ranks[i]; if (Number.isInteger(k) && k >= 0 && k < RANKS.length) p.rk = k; });   // 로그인한 사람의 계급장을 별명 앞에 보여 준다
   for (const a of log) { NET.log.push(a); applyAction(a); }
   NET.replay = false;
   render();
@@ -4131,10 +4184,163 @@ $('btnThemeTitle').onclick = e => { e.stopPropagation(); $('themes').hidden = fa
 $('btnThemesClose').onclick = () => $('themes').hidden = true;
 setTheme(new URLSearchParams(location.search).get('theme') || (() => { try { return localStorage.getItem('waruru-theme'); } catch (e) { return ''; } })());
 
+// ───────── 내 기록: 구글 로그인 · 별명 · 계급 · 수집 ─────────
+// 로그인하지 않아도 게임은 그대로 할 수 있다(방 번호로 함께 하기 포함). 로그인한 사람만 끝난 판이 서버에 쌓인다.
+// 서버에는 별명과 숫자만 둔다(이름 · 메일 없음). 표와 함수는 가상미술관의 supabase/migrations/0018_waruru.sql.
+// 경험(xp)으로 계급이 오르고, 원리를 완성할 때마다 그 원리의 도장이, 온라인 방에서 우승하면 그 맵의 그림 엽서가 모인다.
+const RANKS = [
+  { xp: 0, name: '스케치 연습생' }, { xp: 30, name: '연필 소묘가' }, { xp: 80, name: '색연필 화가' }, { xp: 160, name: '수채 화가' },
+  { xp: 280, name: '유화 화가' }, { xp: 450, name: '공방 장인' }, { xp: 700, name: '미술관 작가' }, { xp: 1000, name: '거장' },
+];
+const STAMP_AT = [1, 5, 15], STAMP_NAME = ['', '동', '은', '금'];     // 원리 도장: 1번 동 · 5번 은 · 15번 금
+const rankOf = xp => { let k = 0; RANKS.forEach((r, i) => { if (xp >= r.xp) k = i; }); return k; };
+const stampTier = n => STAMP_AT.filter(v => (n || 0) >= v).length;
+// 계급장: 팔레트. 계급이 오를 때마다 물감이 하나씩 채워지고, 테두리가 동 → 은 → 금으로 바뀐다
+function rankBadge(k) {
+  const paint = ['#e5484d', '#f08a24', '#f2c230', '#2e9e6b', '#3b6fe0', '#8e4fd0', '#f5f1e6', '#1c1c1e'];
+  const at = [[9.5, 13], [13.5, 8.8], [19, 8.2], [23.8, 11], [25, 16], [8.6, 18.6], [12.2, 22.6], [19.5, 15]];
+  const rim = k >= 6 ? '#d9a520' : k >= 3 ? '#8d97a8' : '#a9713f';
+  return `<svg class="rkb" viewBox="0 0 32 32" role="img" aria-label="${RANKS[k].name}"><title>${RANKS[k].name}</title>`
+    + `<path d="M16 3.5C8 3.5 2.5 8.8 2.5 15.6S8.3 27.5 15 27.5c2.4 0 3.2-1.4 2.7-3.1-.6-2.1.9-3.7 3.1-3.7H24c3.2 0 5.5-2.3 5.5-5.7C29.500 8.400 23.800 3.500 16 3.500Z" fill="#f6e3bd" stroke="${rim}" stroke-width="2.4" stroke-linejoin="round"/>`
+    + at.map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="2.5" fill="${i <= k ? paint[i] : 'none'}" stroke="${i <= k ? '#0003' : '#0002'}" stroke-width=".7"/>`).join('')
+    + (k >= 7 ? '<path d="M16 12.500l1.200 2.500 2.700.300-2 1.900.600 2.700-2.500-1.400-2.500 1.400.600-2.700-2-1.900 2.700-.300z" fill="#d9a520"/>' : '') + '</svg>';
+}
+// state: 'idle' 아직 확인 전 · 'out' 로그인 안 함 · 'new' 로그인했지만 별명 없음 · 'in' 기록 있음 · 'off' 서버가 아직 준비되지 않음
+const ACCT = { state: 'idle', me: null, suggest: '', busy: false, top: null, note: '',
+  api: {
+    async client() { if (!NET.sb) { const { createClient } = await import(SUPA_LIB); NET.sb = createClient(SUPA_URL, SUPA_KEY); } return NET.sb; },
+    async user() { const sb = await this.client(); const { data } = await sb.auth.getSession(); const u = data.session && data.session.user; return u && !u.is_anonymous ? u : null; },
+    async rpc(fn, args) { const sb = await this.client(); const { data, error } = await sb.rpc(fn, args); if (error) throw error; return data; },
+    async login() { const sb = await this.client(); try { sessionStorage.setItem('waruru-login', '1'); } catch (e) {}
+      return sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + location.pathname + location.search, queryParams: { prompt: 'select_account' } } }); },
+    async logout() { const sb = await this.client(); await sb.auth.signOut(); },
+  } };
+const acctRk = () => ACCT.state === 'in' && ACCT.me ? rankOf(ACCT.me.xp) : null;
+function acctHasToken() {       // 이 사이트에 로그인한 흔적이 있을 때만 서버에 물어본다 (없으면 연결 파일도 받지 않는다)
+  try { if (/access_token=|[?&]code=/.test(location.hash + location.search)) return true;
+    for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (/^sb-.*-auth-token/.test(k)) return true; } } catch (e) {}
+  return false;
+}
+async function acctLoad() {
+  try {
+    const u = await ACCT.api.user();
+    if (!u) { ACCT.state = 'out'; ACCT.me = null; }
+    else {
+      const d = await ACCT.api.rpc('waruru_me');
+      if (!d || d.guest) { ACCT.state = 'out'; ACCT.me = null; }
+      else if (d.new) { ACCT.state = 'new'; ACCT.me = null; ACCT.suggest = d.suggest || ''; }
+      else { ACCT.state = 'in'; ACCT.me = d; }
+    }
+  } catch (e) { ACCT.state = 'off'; ACCT.me = null; }
+  acctPaint();
+}
+function acctPaint() {
+  const me = ACCT.me, k = me ? rankOf(me.xp) : 0;
+  $('btnAcctTitle').innerHTML = me ? rankBadge(k) + cleanName(me.nick) : '내 기록';
+  $('btnAcct').innerHTML = me
+    ? `${rankBadge(k)}<span><b>${cleanName(me.nick)}</b><small>${RANKS[k].name} · 경험 ${me.xp}</small></span><i>내 기록 ›</i>`
+    : ACCT.state === 'new' ? `${rankBadge(0)}<span><b>별명을 정해 주세요</b><small>별명을 정하면 기록이 쌓이기 시작합니다</small></span><i>정하기 ›</i>`
+    : `${rankBadge(0)}<span><b>구글로 로그인하면 기록이 남아요</b><small>계급장 · 원리 도장 · 그림 엽서를 모을 수 있어요 (안 해도 게임은 됩니다)</small></span><i>로그인 ›</i>`;
+  if (me && !$('nick').value) $('nick').value = cleanName(me.nick);
+  if (!$('acct').hidden) acctRender();
+}
+function acctRender() {
+  const me = ACCT.me, note = ACCT.note ? `<p class="note warn">${ACCT.note}</p>` : '';
+  let h;
+  if (ACCT.state === 'idle') h = `<div><h2>내 기록</h2><p>확인하는 중…</p></div>`;
+  else if (ACCT.state === 'off') h = `<div><h2>내 기록</h2><p>기록 기능에 연결하지 못했습니다. 인터넷 연결을 확인하고 잠시 뒤 다시 열어 주세요. 게임은 그대로 할 수 있습니다.</p></div><button class="btn" data-act="retry">다시 확인</button>`;
+  else if (ACCT.state === 'out') h = `<div><h2>내 기록</h2><p>구글로 로그인하면 내 별명으로 기록이 쌓입니다. 로그인하지 않아도 방 번호로 함께 하기를 포함해 모든 게임을 그대로 할 수 있어요.</p></div>
+    <div class="acct-head">${rankBadge(3)}<div><b>모을 수 있는 것</b><small>계급장 8단계 · 조형 원리 도장 9개(동·은·금) · 맵 그림 엽서 4장</small></div></div>${note}
+    <button class="btn primary" data-act="login">구글로 로그인</button>
+    <p class="note">서버에는 별명과 게임 기록만 저장합니다. 이름과 메일 주소는 저장하지 않습니다.</p>`;
+  else if (ACCT.state === 'new' || ACCT.edit) h = `<div><h2>${me ? '별명 바꾸기' : '별명 정하기'}</h2><p>게임에서 불릴 별명입니다. 순위표에도 이 별명이 보이니 실제 이름 대신 별명을 적어 주세요.</p></div>
+    <div class="field"><span>별명 (8자까지)</span><input class="inp" id="acctNick" maxlength="8" autocomplete="off" value="${cleanName(me ? me.nick : ACCT.suggest)}"></div>${note}
+    <button class="btn primary" data-act="join">${me ? '바꾸기' : '이 별명으로 시작'}</button>
+    ${me ? '<button class="link" data-act="back">← 돌아가기</button>' : '<button class="link" data-act="logout">로그아웃</button>'}`;
+  else {
+    const k = rankOf(me.xp), next = RANKS[k + 1], base = RANKS[k].xp;
+    const got = PRINCIPLES.filter(c => (me.pr || {})[c.id] > 0).length + MAPS.filter(m => (me.maps || {})[m.id] > 0).length;
+    h = `<div class="acct-head">${rankBadge(k)}<div><b>${cleanName(me.nick)}</b><small>${RANKS[k].name}${next ? ` · 다음 계급 '${next.name}'까지 ${next.xp - me.xp}` : ' · 가장 높은 계급'}</small></div></div>
+      <div class="xpbar"><i style="width:${next ? Math.round((me.xp - base) / (next.xp - base) * 100) : 100}%"></i></div>
+      <div class="acct-nums"><div><b>${me.xp}</b><small>경험</small></div><div><b>${me.wins}<small> / ${me.games}</small></b><small>방 우승 / 판</small></div><div><b>${me.solo}</b><small>컴퓨터와</small></div><div><b>${me.best}</b><small>최고 점수</small></div></div>
+      <div><div class="acct-h"><span>조형 원리 도장</span><span>모은 것 ${got} / ${PRINCIPLES.length + MAPS.length}</span></div><div class="stamps">${PRINCIPLES.map(c => { const n = (me.pr || {})[c.id] || 0, t = stampTier(n);
+        return `<div class="stamp t${t}" title="${c.how}">${illus(c.id)}<b>${c.name}${t ? ' · ' + STAMP_NAME[t] : ''}</b><small>${n}번 완성${t < 3 ? ` · ${STAMP_NAME[t + 1]}까지 ${STAMP_AT[t] - n}` : ''}</small></div>`; }).join('')}</div></div>
+      <div><div class="acct-h"><span>그림 엽서 · 온라인 방에서 우승한 맵</span></div><div class="cardsrow">${MAPS.map(m => { const n = (me.maps || {})[m.id] || 0;
+        return `<div class="pcard ${n ? '' : 'no'}" title="${m.credit || m.name}"><i style="background-image:url(img/${m.id}.webp)"></i><b>${m.name}</b><small>${n ? `우승 ${n}번` : '아직'}</small></div>`; }).join('')}</div></div>
+      <div><div class="acct-h"><span>순위표 · 경험이 많은 순서</span></div><div class="toplist">${!ACCT.top ? '<div>불러오는 중…</div>' : !ACCT.top.length ? '<div>아직 기록이 없습니다</div>'
+        : ACCT.top.map((r, i) => `<div class="${r.nick === me.nick ? 'tme' : ''}"><em>${i + 1}</em>${rankBadge(rankOf(r.xp))}<span>${cleanName(r.nick)}</span><small>${r.xp} · ${r.wins}승</small></div>`).join('')}</div></div>${note}
+      <p class="note">경험: 한 판 10 · 원리 하나 3 · 방 우승은 상대 한 명에 15 · 컴퓨터에게 이기면 3~12. 방 우승과 판 수는 온라인 방만 셉니다.</p>
+      <div class="acts"><button class="btn" data-act="edit">별명 바꾸기</button><button class="btn" data-act="logout">로그아웃</button></div>`;
+  }
+  $('acctBody').innerHTML = h;
+}
+async function acctOpen() {
+  ACCT.note = ''; ACCT.edit = false; $('acct').hidden = false; acctRender();
+  if (ACCT.state === 'idle' || ACCT.state === 'off' || (ACCT.state === 'out' && acctHasToken())) await acctLoad();   // 수업 공간에서 이미 로그인했으면 여기서도 이어진다
+  if (ACCT.state === 'in') { try { ACCT.top = await ACCT.api.rpc('waruru_top', { p_limit: 10 }); } catch (e) { ACCT.top = []; } if (!$('acct').hidden) acctRender(); }
+}
+$('acctBody').onclick = async e => {
+  const b = e.target.closest('[data-act]'); if (!b || ACCT.busy) return;
+  const act = b.dataset.act; ACCT.note = '';
+  if (act === 'edit') { ACCT.edit = true; return acctRender(); }
+  if (act === 'back') { ACCT.edit = false; return acctRender(); }
+  ACCT.busy = true;
+  try {
+    if (act === 'retry') { ACCT.state = 'idle'; acctRender(); await acctLoad(); }
+    else if (act === 'login') { const r = await ACCT.api.login(); if (r && r.error) ACCT.note = '구글 로그인 화면을 열지 못했습니다. 잠시 뒤 다시 해 주세요.'; }
+    else if (act === 'logout') { await ACCT.api.logout(); ACCT.state = 'out'; ACCT.me = null; ACCT.top = null; }
+    else if (act === 'join') {
+      const v = cleanName($('acctNick').value);
+      if (!v) ACCT.note = '별명을 1~8자로 적어 주세요.';
+      else { ACCT.me = await ACCT.api.rpc('waruru_join', { p_nick: v }); ACCT.state = 'in'; ACCT.edit = false; $('nick').value = cleanName(ACCT.me.nick); acctOpen(); }
+    }
+  } catch (err) { ACCT.note = (err && err.message && /[가-힣]/.test(err.message)) ? err.message : '처리하지 못했습니다. 잠시 뒤 다시 해 주세요.'; }
+  ACCT.busy = false; acctPaint();
+};
+$('btnAcct').onclick = acctOpen;
+$('btnAcctTitle').onclick = e => { e.stopPropagation(); acctOpen(); };   // 첫 화면의 '시작하기'가 함께 눌리지 않게
+$('btnAcctClose').onclick = () => $('acct').hidden = true;
+
+// 판이 끝났을 때: 내가 누구인지 분명한 판(온라인 방의 내 자리, 또는 사람이 나 혼자인 컴퓨터 대국)만 적는다
+async function acctResult(winners) {
+  const el = $('resAcct'); el.hidden = true;
+  const game = S;
+  if (!game || game.tut || game.acctDone) return;
+  const humans = game.players.filter(p => !p.ai);
+  const mine = NET.on ? game.players[NET.seat] : humans.length === 1 && game.players.length > 1 ? humans[0] : null;
+  if (!mine) { if (ACCT.state === 'in' && !NET.on) { el.textContent = '한 기기로 여럿이 한 판은 누구의 기록인지 알 수 없어 저장하지 않습니다.'; el.hidden = false; } return; }
+  if (ACCT.state !== 'in') { if (ACCT.state === 'out' || ACCT.state === 'idle') { el.textContent = "첫 화면의 '내 기록'에서 구글로 로그인하면 다음 판부터 기록과 계급이 쌓입니다."; el.hidden = false; } return; }
+  game.acctDone = true;
+  if (!game.acctGid) game.acctGid = NET.on && NET.init ? 'n' + NET.init.gid + NET.code : 's' + Math.random().toString(36).slice(2, 10);
+  const before = ACCT.me, done = [...mine.done].filter(id => PRINCIPLES.some(c => c.id === id));
+  const win = !mine.fallen && winners.includes(mine);
+  el.textContent = '기록하는 중…'; el.hidden = false;
+  try {
+    const d = await ACCT.api.rpc('waruru_record', { p: { gid: game.acctGid, mode: NET.on ? 'net' : 'ai', level: opt.level, n: game.players.length, win, fell: !!mine.fallen, score: mine.score, done, map: game.map.id } });
+    ACCT.me = d; acctPaint();
+    if (S !== game) return;
+    if (d.skipped) { el.textContent = '이 판은 이미 기록되어 있습니다.'; return; }
+    const k0 = rankOf(before.xp), k1 = rankOf(d.xp), news = [];
+    if (k1 > k0) news.push(`계급이 올랐습니다 → ${rankBadge(k1)}<b>${RANKS[k1].name}</b>`);
+    PRINCIPLES.forEach(c => { const a = stampTier((before.pr || {})[c.id]), b = stampTier((d.pr || {})[c.id]); if (b > a) news.push(`새 도장: <b>${c.name} · ${STAMP_NAME[b]}</b>`); });
+    MAPS.forEach(m => { if (!((before.maps || {})[m.id] > 0) && (d.maps || {})[m.id] > 0) news.push(`새 그림 엽서: <b>${m.name}</b>`); });
+    const next = RANKS[k1 + 1];
+    el.innerHTML = `${rankBadge(k1)}<b>${cleanName(d.nick)}</b> 경험 <b>+${d.gain}</b> (모두 ${d.xp}${next ? ` · 다음 계급까지 ${next.xp - d.xp}` : ''})` + news.map(s => '<br>' + s).join('');
+    if (k1 > k0) celebrate(RANKS[k1].name + '!', true);
+  } catch (e) { game.acctDone = false; el.textContent = '기록을 저장하지 못했습니다. 인터넷 연결을 확인해 주세요.'; }
+}
+// 처음 열 때: 로그인한 흔적이 있으면 조용히 확인한다. 구글 로그인에서 막 돌아왔으면 방식 고르기 화면과 내 기록을 바로 연다
+if (acctHasToken()) acctLoad().then(() => {
+  let back = false; try { back = sessionStorage.getItem('waruru-login') === '1'; sessionStorage.removeItem('waruru-login'); } catch (e) {}
+  if (back && ACCT.state !== 'out' && ACCT.state !== 'off') { if (!$('title').hidden) enterGame(); acctOpen(); }
+}); else ACCT.state = 'out';
+acctPaint();
+
 function enterGame() {
   $('title').hidden = true; $('mode').hidden = false;
   const r = new URLSearchParams(location.search).get('room');     // 주소에 ?room=1234 가 붙어 있으면 방 번호를 미리 채운다
   if (r) $('joinCode').value = r.replace(/\D/g, '').slice(0, 4);
+  acctPaint();
 }
 $('title').addEventListener('click', enterGame);
 $('title').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') enterGame(); });
