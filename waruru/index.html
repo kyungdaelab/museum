@@ -4214,8 +4214,13 @@ const ACCT = { state: 'idle', me: null, suggest: '', busy: false, top: null, not
     async rpc(fn, args) { const sb = await this.client(); const { data, error } = await sb.rpc(fn, args); if (error) throw error; return data; },
     async login() { const sb = await this.client(); try { sessionStorage.setItem('waruru-login', '1'); } catch (e) {}
       return sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + location.pathname + location.search, queryParams: { prompt: 'select_account' } } }); },
-    async logout() { const sb = await this.client(); await sb.auth.signOut(); },
+    async logout() {
+      try { const sb = await this.client(); await sb.auth.signOut({ scope: 'local' }); } catch (e) {}
+      try { for (let i = localStorage.length - 1; i >= 0; i--) { const k = localStorage.key(i); if (/^sb-.*-auth-token/.test(k)) localStorage.removeItem(k); } } catch (e) {}
+    },
   } };
+const ACCT_URLERR = (() => { try { const m = /error_description=([^&#]+)/.exec(location.search + '&' + location.hash); return m ? decodeURIComponent(m[1].replace(/\+/g, ' ')).replace(/[<>&"'`]/g, '') : ''; } catch (e) { return ''; } })();
+const ACCT_INAPP = /KAKAOTALK|NAVER\(inapp|DaumApps|Instagram|FBAN|FBAV|Line\/|everytimeApp|BAND\//i.test(navigator.userAgent);   // 이런 앱 안의 창에서는 구글이 로그인을 막는다
 const acctRk = () => ACCT.state === 'in' && ACCT.me ? rankOf(ACCT.me.xp) : null;
 function acctHasToken() {       // 이 사이트에 로그인한 흔적이 있을 때만 서버에 물어본다 (없으면 연결 파일도 받지 않는다)
   try { if (/access_token=|[?&]code=/.test(location.hash + location.search)) return true;
@@ -4252,6 +4257,7 @@ function acctRender() {
   else if (ACCT.state === 'off') h = `<div><h2>내 기록</h2><p>기록 기능에 연결하지 못했습니다. 인터넷 연결을 확인하고 잠시 뒤 다시 열어 주세요. 게임은 그대로 할 수 있습니다.</p></div><button class="btn" data-act="retry">다시 확인</button>`;
   else if (ACCT.state === 'out') h = `<div><h2>내 기록</h2><p>구글로 로그인하면 내 별명으로 기록이 쌓입니다. 로그인하지 않아도 방 번호로 함께 하기를 포함해 모든 게임을 그대로 할 수 있어요.</p></div>
     <div class="acct-head">${rankBadge(3)}<div><b>모을 수 있는 것</b><small>계급장 8단계 · 조형 원리 도장 9개(동·은·금) · 맵 그림 엽서 4장</small></div></div>${note}
+    ${ACCT_INAPP ? '<p class="note warn">카카오톡·네이버 같은 앱 안에서 연 창에서는 구글 로그인이 막힙니다. 화면의 ⋮ 또는 공유 단추에서 <b>다른 브라우저로 열기</b>를 눌러 크롬이나 사파리에서 열어 주세요.</p>' : ''}
     <button class="btn primary" data-act="login">구글로 로그인</button>
     <p class="note">서버에는 별명과 게임 기록만 저장합니다. 이름과 메일 주소는 저장하지 않습니다.</p>`;
   else if (ACCT.state === 'new' || ACCT.edit) h = `<div><h2>${me ? '별명 바꾸기' : '별명 정하기'}</h2><p>게임에서 불릴 별명입니다. 순위표에도 이 별명이 보이니 실제 이름 대신 별명을 적어 주세요.</p></div>
@@ -4275,8 +4281,8 @@ function acctRender() {
   }
   $('acctBody').innerHTML = h;
 }
-async function acctOpen() {
-  ACCT.note = ''; ACCT.edit = false; $('acct').hidden = false; acctRender();
+async function acctOpen(note) {
+  ACCT.note = typeof note === 'string' ? note : ''; ACCT.edit = false; $('acct').hidden = false; acctRender();
   if (ACCT.state === 'idle' || ACCT.state === 'off' || (ACCT.state === 'out' && acctHasToken())) await acctLoad();   // 수업 공간에서 이미 로그인했으면 여기서도 이어진다
   if (ACCT.state === 'in') { try { ACCT.top = await ACCT.api.rpc('waruru_top', { p_limit: 10 }); } catch (e) { ACCT.top = []; } if (!$('acct').hidden) acctRender(); }
 }
@@ -4288,8 +4294,13 @@ $('acctBody').onclick = async e => {
   ACCT.busy = true;
   try {
     if (act === 'retry') { ACCT.state = 'idle'; acctRender(); await acctLoad(); }
-    else if (act === 'login') { const r = await ACCT.api.login(); if (r && r.error) ACCT.note = '구글 로그인 화면을 열지 못했습니다. 잠시 뒤 다시 해 주세요.'; }
-    else if (act === 'logout') { await ACCT.api.logout(); ACCT.state = 'out'; ACCT.me = null; ACCT.top = null; }
+    else if (act === 'login') {
+      ACCT.note = '구글 로그인 화면으로 이동하는 중…'; acctRender();
+      const r = await ACCT.api.login();
+      if (r && r.error) ACCT.note = '구글 로그인 화면을 열지 못했습니다. 잠시 뒤 다시 해 주세요.';
+      else { await new Promise(done => setTimeout(done, 6000)); ACCT.note = '구글 로그인 화면이 열리지 않았습니다. 인터넷 연결을 확인하고 다시 눌러 주세요.'; }   // 정상이면 이 줄에 오기 전에 화면이 넘어간다
+    }
+    else if (act === 'logout') { const old = ACCT.me && cleanName(ACCT.me.nick); await ACCT.api.logout(); ACCT.state = 'out'; ACCT.me = null; ACCT.top = null; if (old && $('nick').value === old) $('nick').value = ''; }
     else if (act === 'join') {
       const v = cleanName($('acctNick').value);
       if (!v) ACCT.note = '별명을 1~8자로 적어 주세요.';
@@ -4331,10 +4342,17 @@ async function acctResult(winners) {
   } catch (e) { game.acctDone = false; el.textContent = '기록을 저장하지 못했습니다. 인터넷 연결을 확인해 주세요.'; }
 }
 // 처음 열 때: 로그인한 흔적이 있으면 조용히 확인한다. 구글 로그인에서 막 돌아왔으면 방식 고르기 화면과 내 기록을 바로 연다
-if (acctHasToken()) acctLoad().then(() => {
+{
   let back = false; try { back = sessionStorage.getItem('waruru-login') === '1'; sessionStorage.removeItem('waruru-login'); } catch (e) {}
-  if (back && ACCT.state !== 'out' && ACCT.state !== 'off') { if (!$('title').hidden) enterGame(); acctOpen(); }
-}); else ACCT.state = 'out';
+  if (!acctHasToken()) ACCT.state = 'out';
+  (acctHasToken() ? acctLoad() : Promise.resolve()).then(() => {
+    if (!back) return;
+    if (!$('title').hidden) enterGame();
+    // 돌아왔는데 로그인이 되어 있지 않으면 조용히 넘어가지 않고 이유를 알려 준다
+    acctOpen(ACCT.state === 'in' || ACCT.state === 'new' ? '' : ACCT.state === 'off' ? '로그인은 되었지만 기록 서버에 연결하지 못했습니다. 잠시 뒤 다시 열어 주세요.'
+      : '로그인이 끝나지 않았습니다. 구글 계정을 고르는 화면에서 계정을 끝까지 선택해 주세요.' + (ACCT_URLERR ? ' (알림: ' + ACCT_URLERR + ')' : ''));
+  });
+}
 acctPaint();
 
 function enterGame() {
