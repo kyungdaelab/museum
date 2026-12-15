@@ -1359,6 +1359,8 @@
   .toplist div.tme { background: var(--accent-soft, #e0e8ff); font-weight: 700; }
   .toplist em { font-style: normal; width: 1.6em; color: var(--sub); font-variant-numeric: tabular-nums; } .toplist span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .toplist small { color: var(--sub); font-variant-numeric: tabular-nums; }
+  .acct-diag summary { font-size: 12px; color: var(--sub); cursor: pointer; }
+  .acct-diag pre { margin: 6px 0 0; padding: 8px; font-size: 11px; line-height: 1.5; white-space: pre-wrap; word-break: break-all; background: #0000000d; border-radius: 8px; max-height: 180px; overflow: auto; }
   #resAcct { padding: 10px 12px; border-radius: 12px; background: var(--accent-soft, #e0e8ff); color: var(--ink); }
   #resAcct b { font-weight: 800; }
   @media (max-width: 480px) { .acct-nums { grid-template-columns: repeat(2, 1fr); } .cardsrow { grid-template-columns: repeat(2, 1fr); } .titlescreen .title-acct { right: 84px; } }
@@ -4212,13 +4214,23 @@ const ACCT = { state: 'idle', me: null, suggest: '', busy: false, top: null, not
     async client() { if (!NET.sb) { const { createClient } = await import(SUPA_LIB); NET.sb = createClient(SUPA_URL, SUPA_KEY); } return NET.sb; },
     async user() { const sb = await this.client(); const { data } = await sb.auth.getSession(); const u = data.session && data.session.user; return u && !u.is_anonymous ? u : null; },
     async rpc(fn, args) { const sb = await this.client(); const { data, error } = await sb.rpc(fn, args); if (error) throw error; return data; },
-    async login() { const sb = await this.client(); try { sessionStorage.setItem('waruru-login', '1'); } catch (e) {}
+    async login() { const sb = await this.client(); try { sessionStorage.setItem('waruru-login', '1'); localStorage.setItem('waruru-login-at', String(Date.now())); } catch (e) {}
+      acctLog('로그인 단추 누름 → 구글로 이동');
       return sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + location.pathname + location.search, queryParams: { prompt: 'select_account' } } }); },
     async logout() {
       try { const sb = await this.client(); await sb.auth.signOut({ scope: 'local' }); } catch (e) {}
       try { for (let i = localStorage.length - 1; i >= 0; i--) { const k = localStorage.key(i); if (/^sb-.*-auth-token/.test(k)) localStorage.removeItem(k); } } catch (e) {}
     },
   } };
+const ACCT_VER = '12-15c';
+const ACCT_URLKIND = (() => { try { const s = location.search + '&' + location.hash; return /access_token=/.test(s) ? '토큰' : /[?&#]error/.test(s) ? '오류' : /[?&]code=/.test(s) ? '코드' : '없음'; } catch (e) { return '?'; } })();   // 구글에서 돌아올 때 주소에 무엇이 실려 왔는지
+function acctLog(s) {
+  try { const a = JSON.parse(localStorage.getItem('waruru-diag') || '[]'); const d = new Date();
+    a.push(('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2) + ':' + ('0' + d.getSeconds()).slice(-2) + ' ' + String(s).replace(/[<>&"'`]/g, '').slice(0, 90));
+    localStorage.setItem('waruru-diag', JSON.stringify(a.slice(-14))); } catch (e) {}
+}
+const acctDiag = () => { try { return JSON.parse(localStorage.getItem('waruru-diag') || '[]'); } catch (e) { return []; } };
+const acctWait = (p, ms, what) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error(what + ' 응답 없음')), ms))]);
 const ACCT_URLERR = (() => { try { const m = /error_description=([^&#]+)/.exec(location.search + '&' + location.hash); return m ? decodeURIComponent(m[1].replace(/\+/g, ' ')).replace(/[<>&"'`]/g, '') : ''; } catch (e) { return ''; } })();
 const ACCT_INAPP = /KAKAOTALK|NAVER\(inapp|DaumApps|Instagram|FBAN|FBAV|Line\/|everytimeApp|BAND\//i.test(navigator.userAgent);   // 이런 앱 안의 창에서는 구글이 로그인을 막는다
 const acctRk = () => ACCT.state === 'in' && ACCT.me ? rankOf(ACCT.me.xp) : null;
@@ -4229,16 +4241,18 @@ function acctHasToken() {       // 이 사이트에 로그인한 흔적이 있�
 }
 async function acctLoad() {
   try {
-    const u = await ACCT.api.user();
+    const u = await acctWait(ACCT.api.user(), 10000, '로그인 확인');
+    acctLog('로그인 확인: ' + (u ? '로그인됨(' + ((u.app_metadata && u.app_metadata.provider) || '?') + ')' : '로그인 안 됨'));
     if (!u) { ACCT.state = 'out'; ACCT.me = null; }
     else {
-      const d = await ACCT.api.rpc('waruru_me');
+      const d = await acctWait(ACCT.api.rpc('waruru_me'), 10000, '기록 서버');
+      acctLog('기록 서버: ' + (!d ? '빈 답' : d.guest ? '게스트로 봄' : d.new ? '별명 없음' : '기록 있음'));
       if (!d || d.guest) { ACCT.state = 'out'; ACCT.me = null; }
       else if (d.new) { ACCT.state = 'new'; ACCT.me = null; ACCT.suggest = d.suggest || ''; }
       else { ACCT.state = 'in'; ACCT.me = d; }
     }
-  } catch (e) { ACCT.state = 'off'; ACCT.me = null; }
-  acctPaint();
+  } catch (e) { ACCT.state = 'off'; ACCT.me = null; ACCT.err = String((e && (e.message || e.code)) || e).replace(/[<>&"'`]/g, '').slice(0, 120); acctLog('실패: ' + ACCT.err); }
+  try { acctPaint(); } catch (e) { acctLog('화면 그리기 실패: ' + (e && e.message)); }
 }
 function acctPaint() {
   const me = ACCT.me, k = me ? rankOf(me.xp) : 0;
@@ -4279,7 +4293,8 @@ function acctRender() {
       <p class="note">경험: 한 판 10 · 원리 하나 3 · 방 우승은 상대 한 명에 15 · 컴퓨터에게 이기면 3~12. 방 우승과 판 수는 온라인 방만 셉니다.</p>
       <div class="acts"><button class="btn" data-act="edit">별명 바꾸기</button><button class="btn" data-act="logout">로그아웃</button></div>`;
   }
-  $('acctBody').innerHTML = h;
+  const lg = acctDiag();
+  $('acctBody').innerHTML = h + `<details class="acct-diag"><summary>로그인이 안 될 때 (진단 기록 · ${ACCT_VER})</summary><p class="note">아래 글을 사진으로 찍어 보내 주세요. 비밀번호나 메일 주소는 들어 있지 않습니다.</p><pre>${lg.length ? lg.join('\n') : '기록 없음'}\n지금 상태: ${ACCT.state}${ACCT.err ? ' · ' + ACCT.err : ''}</pre></details>`;
 }
 async function acctOpen(note) {
   ACCT.note = typeof note === 'string' ? note : ''; ACCT.edit = false; $('acct').hidden = false; acctRender();
@@ -4343,10 +4358,14 @@ async function acctResult(winners) {
 }
 // 처음 열 때: 로그인한 흔적이 있으면 조용히 확인한다. 구글 로그인에서 막 돌아왔으면 방식 고르기 화면과 내 기록을 바로 연다
 {
-  let back = false; try { back = sessionStorage.getItem('waruru-login') === '1'; sessionStorage.removeItem('waruru-login'); } catch (e) {}
+  let back = ACCT_URLKIND !== '없음';     // 주소에 로그인 결과가 실려 왔으면 구글에서 막 돌아온 것이다
+  try { if (sessionStorage.getItem('waruru-login') === '1') back = true; sessionStorage.removeItem('waruru-login');
+    const at = +localStorage.getItem('waruru-login-at') || 0; if (at && Date.now() - at < 5 * 60000) back = true; localStorage.removeItem('waruru-login-at'); } catch (e) {}
+  if (back) acctLog('돌아옴 · 주소에 실린 것: ' + ACCT_URLKIND + (ACCT_URLERR ? ' · ' + ACCT_URLERR : '') + ' · 저장된 로그인: ' + (acctHasToken() ? '있음' : '없음'));
   if (!acctHasToken()) ACCT.state = 'out';
   (acctHasToken() ? acctLoad() : Promise.resolve()).then(() => {
     if (!back) return;
+    acctLog('확인 끝 · 상태: ' + ACCT.state);
     if (!$('title').hidden) enterGame();
     // 돌아왔는데 로그인이 되어 있지 않으면 조용히 넘어가지 않고 이유를 알려 준다
     acctOpen(ACCT.state === 'in' || ACCT.state === 'new' ? '' : ACCT.state === 'off' ? '로그인은 되었지만 기록 서버에 연결하지 못했습니다. 잠시 뒤 다시 열어 주세요.'
